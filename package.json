@@ -1,0 +1,37 @@
+{
+  "name": "praiselibrary-web",
+  "version": "1.0.0",
+  "description": "Praise Library front end (React Router, pre-rendered static site)",
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "preview": "vite preview --outDir build/client",
+    "build:pages": "react-router build && node scripts/flatten-base.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PraiseLibrary/praiselibrary-web.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/PraiseLibrary/praiselibrary-web/issues"
+  },
+  "homepage": "https://github.com/PraiseLibrary/praiselibrary-web#readme",
+  "dependencies": {
+    "@react-router/node": "^8.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+  },
+  "devDependencies": {
+    "@react-router/dev": "^8.5.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "type": "module"
+}
