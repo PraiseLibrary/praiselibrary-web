@@ -9,9 +9,9 @@ export function loader({ params }: { params: { slug?: string } }) {
   return { song, next: { slug: next.slug, title: next.title } };
 }
 
-export function meta({ data }: { data?: { song: Song } }) {
-  if (!data) return [{ title: "Song not found – Praise Library" }];
-  const s = data.song;
+export function meta({ loaderData }: { loaderData?: { song: Song } }) {
+  if (!loaderData) return [{ title: "Song not found – Praise Library" }];
+  const s = loaderData.song;
   return [
     { title: `${s.title} – ${s.book_label ?? "Praise Library"}` },
     { name: "description", content: `${s.title}${s.first_line ? ` (“${s.first_line}”)` : ""}. Recordings and resources.` },
