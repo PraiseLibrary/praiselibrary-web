@@ -2,6 +2,7 @@ import { Link, useLoaderData } from "react-router";
 import { db } from "../data/db.server";
 import { seo } from "../lib/seo";
 import { refSlug } from "../lib/format";
+import { Readings } from "../components/Live";
 
 export function loader() {
   const { chapters, byChapter } = db();
@@ -12,7 +13,7 @@ export function loader() {
     if (!groups.has(book)) groups.set(book, []);
     groups.get(book)!.push({ chapter: c, slug: refSlug(c), count: byChapter.get(c)!.length });
   }
-  return { groups: [...groups].map(([book, items]) => ({ book, items })), total: chapters.length };
+  return { groups: [...groups].map(([book, items]) => ({ book, items })), total: chapters.length, chapters };
 }
 
 export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> }) {
@@ -24,11 +25,12 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
 }
 
 export default function Bible() {
-  const { groups } = useLoaderData<typeof loader>();
+  const { groups, chapters } = useLoaderData<typeof loader>();
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Praise Library</Link> › <span aria-current="page">By Bible chapter</span></nav>
       <h1>Songs by Bible chapter</h1>
+      <Readings chapters={chapters} />
       <p className="muted">Choose a chapter to see the songs that draw on it.</p>
       <div className="biblegrid">
         {groups.map((g) => (

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, data, useLoaderData } from "react-router";
 import { db, fullName, isGreenHymn, neighbours, relatedByChapter, type Resource } from "../data/db.server";
 import { breadcrumbLd, seo } from "../lib/seo";
@@ -6,6 +7,8 @@ import { playItem, trackClick } from "../lib/play";
 import { SITE_URL } from "../site";
 import { Art, PlayIcon, SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
+import { BiblePanel } from "../components/BiblePanel";
+import { ShareButton, rememberSong } from "../components/Live";
 
 export function loader({ params }: { params: { slug?: string } }) {
   const s = db().songBySlug.get(params.slug ?? "");
@@ -44,6 +47,9 @@ export default function SongPage() {
   const composers = s.composers.join(", ");
   const play = (r: Resource) => playItem({ songId: s.id, slug: s.slug, title: s.title, composers, label: s.label, url: r.embed!, resourceId: r.id });
   const sections = [...new Set(s.resources.map((r) => r.section))];
+  useEffect(() => {
+    rememberSong({ id: s.id, slug: s.slug, title: s.title, firstLine: s.firstLine, label: s.label, color: s.color, image: s.image, playUrl: s.playUrl, composers });
+  }, [s.id]);
   const recordings = s.resources.filter((r) => ["Official Recording", "Video"].includes(r.type)).slice(0, 10);
 
   return (
@@ -91,11 +97,14 @@ export default function SongPage() {
           <h1>{s.title}</h1>
           {s.firstLine && cleanLine(s.firstLine).toLowerCase() !== s.title.toLowerCase() && <p className="quote">“{cleanLine(s.firstLine)}”</p>}
           {composers && <p className="muted">{composers}</p>}
-          {main && (
-            <button type="button" className="btn primary" onClick={() => play(main)}>
-              <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
-            </button>
-          )}
+          <p className="actions">
+            {main && (
+              <button type="button" className="btn primary" onClick={() => play(main)}>
+                <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
+              </button>
+            )}
+            <ShareButton title={s.title} text={`${s.title}${s.label ? ` (${s.label})` : ""} on Praise Library`} />
+          </p>
         </div>
       </header>
 
@@ -132,6 +141,8 @@ export default function SongPage() {
       ) : (
         <p className="muted">No recordings linked yet. Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
       )}
+
+      <BiblePanel refs={s.refs} />
 
       <section className="card details">
         <h2 className="label">Details</h2>

@@ -54,4 +54,6 @@ ${books.map((b) => `- [${titles.get(b.id)}](${SITE}/books/${b.key}/)`).join("\n"
 ## Contact
 - contact@praiselibrary.com
 `);
+// Old Bubble links use song ids (?view=detail&song=123); Home turns them into /song/<slug>/ with this map.
+writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(read("songs").map((x) => [x.id, x.slug]))));
 console.log(`postbuild: ${urls.length} pages in sitemap (${SITE})${NOINDEX ? ", noindex preview" : ""}`);

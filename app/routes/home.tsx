@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
 import { db, shelf, toCard } from "../data/db.server";
 import { seo } from "../lib/seo";
@@ -5,6 +6,7 @@ import { SITE_URL } from "../site";
 import { CONTACT } from "../config";
 import { SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
+import { HomeLists, Readings, RecentlyViewed } from "../components/Live";
 
 export function loader() {
   const { songs } = db();
@@ -39,6 +41,22 @@ export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
   const qa = faq(count, resources);
+
+  // Old Bubble addresses (praiselibrary.com/?view=detail&song=123 and friends) land here after cutover.
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    const view = p.get("view");
+    if (!view) return;
+    const go = (to: string) => navigate(to, { replace: true });
+    if (view === "detail" && p.get("song")) {
+      fetch(`${import.meta.env.BASE_URL}song-ids.json`).then((r) => r.json()).then((ids: Record<string, string>) => {
+        const slug = ids[p.get("song")!];
+        go(slug ? `/song/${slug}` : "/songs");
+      }).catch(() => go("/songs"));
+    } else if (view === "book" && p.get("coll")) go(`/books/${p.get("coll")}`);
+    else if (view === "bible") go("/bible");
+    else if (view === "browse") go("/songs");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <JsonLd
@@ -65,6 +83,8 @@ export default function Home() {
         </button>
       </section>
 
+      <RecentlyViewed />
+
       <section>
         <h2 className="label">Find by book</h2>
         <ul className="shelf">
@@ -86,6 +106,9 @@ export default function Home() {
           <p><Link to="/songs" className="btn">All {count} songs</Link> <Link to="/bible" className="btn ghost">Songs by Bible chapter</Link></p>
         </section>
       )}
+
+      <HomeLists />
+      <Readings />
 
       <section className="faq">
         <h2 className="label">Questions</h2>

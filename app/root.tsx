@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Link,
   Links,
@@ -20,6 +20,8 @@ import "./app.css";
 export function links() {
   return [
     { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.svg`, type: "image/svg+xml" },
+    { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.webmanifest` },
+    { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}apple-touch-icon.png` },
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     {
@@ -36,6 +38,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#1f2a54" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Praise Library" />
         <Meta />
         <Links />
       </head>
@@ -66,6 +70,13 @@ export default function App() {
     const P = initPlayer();
     if (P) P.onOpen = (item: { href?: string } | null) => { if (item?.href) navigate(item.href); };
   }, [navigate]);
+
+  // Installable app and offline use (see public/sw.js). Not in development, where it would cache stale code.
+  useEffect(() => {
+    if (!import.meta.env.DEV && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
+    }
+  }, []);
 
   // The search popup is part of the address (?search=1), so the phone's Back button closes it.
   const openSearch = useCallback(() => {
@@ -118,6 +129,22 @@ export default function App() {
   );
 }
 
+function InstallButton() {
+  const [prompt, setPrompt] = useState<any>(null);
+  const [ios, setIos] = useState(false);
+  useEffect(() => {
+    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
+    if (standalone) return;
+    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+    const h = (e: Event) => { e.preventDefault(); setPrompt(e); };
+    window.addEventListener("beforeinstallprompt", h);
+    return () => window.removeEventListener("beforeinstallprompt", h);
+  }, []);
+  if (prompt) return <button type="button" className="btn ghost" onClick={() => { prompt.prompt(); setPrompt(null); }}>Add Praise Library to your home screen</button>;
+  if (ios) return <p className="muted small">On iPhone: tap Share, then “Add to Home Screen” to keep Praise Library on your phone. It works with a weak signal.</p>;
+  return null;
+}
+
 function Footer() {
   return (
     <footer className="foot">
@@ -129,6 +156,7 @@ function Footer() {
         <Link to="/songs">All songs</Link> · <Link to="/bible">Songs by Bible chapter</Link> ·{" "}
         <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
       </p>
+      <InstallButton />
       <p className="muted small">Bible text quoted on this site is from the King James Version (public domain).</p>
     </footer>
   );
@@ -136,6 +164,17 @@ function Footer() {
 
 export function ErrorBoundary({ error }: { error: unknown }) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  if (offline && !notFound) {
+    return (
+      <main className="page">
+        <title>Offline | Praise Library</title>
+        <h1>You're offline</h1>
+        <p className="muted">This page hasn't been saved on this device yet. Pages you've opened before, the book lists and All songs still work without a signal.</p>
+        <p><a className="btn" href={import.meta.env.BASE_URL}>Home</a> <a className="btn ghost" href={`${import.meta.env.BASE_URL}songs/`}>All songs</a></p>
+      </main>
+    );
+  }
   return (
     <main className="page">
       <title>{notFound ? "Page not found | Praise Library" : "Something went wrong | Praise Library"}</title>
