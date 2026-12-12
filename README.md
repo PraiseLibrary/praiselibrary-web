@@ -3,13 +3,15 @@
 The new front end for [praiselibrary.com](https://praiselibrary.com), replacing the Bubble app in stages.
 The plan and the reasons for each choice are in the project doc `claude/architecture-review-2026-11b.md`.
 
-**Status: Test 1 (does the player survive navigation?).** Three song pages and a list page, with the existing
-floating player. Not for public use (pages are marked `noindex`).
+**Status: migration step 2, the song site.** Every song, book and Bible-chapter page, at the same addresses as
+the old song site (`songs.praiselibrary.com`), with the floating player, live search and the full song page.
+The preview runs on GitHub Pages and is marked `noindex` until cutover.
 
 ## Stack
 - React 19 with React Router 8 in framework mode, pre-rendered to static HTML files (`ssr: false` plus `prerender`).
-- Supabase stays the database. Test 1 uses a snapshot of three songs (`app/data/test-songs.json`); later steps
-  fetch from Supabase at build time.
+- Supabase stays the database. `npm run data` downloads the public views into `data/cache/` before each build
+  (GitHub Actions does this daily); every page is then pre-rendered from that data (`app/data/db.server.ts`).
+  Search runs live in the browser through the same Supabase function the Bubble site uses (`cm_search_songs_v3`).
 - Hosted on GitHub Pages for testing; Cloudflare Pages at cutover.
 
 ## How the player stays alive
@@ -20,11 +22,15 @@ rebuild its iframe or audio element. Pages call `window.CMPlayer.load({ url, tit
 ## Commands
 ```sh
 npm ci
-npm run dev                                          # local development
-BASE_PATH=/praiselibrary-web/ npm run build:pages    # the GitHub Pages build (output: build/client)
-npm run build                                        # build for a site served at "/"
+npm run data            # download song data from Supabase (or: npm run data:fixture for the offline sample)
+npm run dev             # local development
+npm run build           # pre-render every page into build/client, plus sitemap.xml, robots.txt and llms.txt
+# GitHub Pages preview: BASE_PATH=/praiselibrary-web/ NOINDEX=1 npm run build
 ```
 Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy-pages.yml`).
+
+## Addresses (must not change)
+`/song/<slug>/`, `/books/<key>/`, `/bible/<chapter>/`, `/bible/`, `/songs/`, `/`. Slugs never change once public.
 
 ## Rules
 - Never commit keys or secrets. Supabase's public (publishable) key may be used in the browser; anything else

@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "description": "Praise Library front end (React Router, pre-rendered static site)",
   "scripts": {
+    "data": "node scripts/fetch-data.mjs",
+    "data:fixture": "node scripts/fetch-data.mjs --fixture",
     "dev": "react-router dev",
-    "build": "react-router build",
+    "build": "react-router build && node scripts/postbuild.mjs",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "preview": "vite preview --outDir build/client",
-    "build:pages": "react-router build && node scripts/flatten-base.mjs"
+    "preview": "vite preview --outDir build/client"
   },
   "repository": {
     "type": "git",

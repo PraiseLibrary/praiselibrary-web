@@ -1,0 +1,57 @@
+// Runs after `react-router build`:
+//  1. Moves pre-rendered pages out of build/client/<basename>/ when a basename is set (GitHub Pages
+//     preview), and turns the SPA fallback into 404.html.
+//  2. Writes sitemap.xml, robots.txt and llms.txt from the pages that were actually built.
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const base = (process.env.BASE_PATH || "/").replace(/^\/|\/$/g, "");
+const SITE = (process.env.SITE_URL || "https://songs.praiselibrary.com").replace(/\/$/, "");
+const NOINDEX = process.env.NOINDEX === "1";
+const client = "build/client";
+const today = new Date().toISOString().slice(0, 10);
+
+// 1. Flatten
+if (existsSync(join(client, "index.html")) && existsSync(join(client, base || "__none__"))) {
+  renameSync(join(client, "index.html"), join(client, "404.html"));
+} else if (!base && existsSync(join(client, "__spa-fallback.html"))) {
+  renameSync(join(client, "__spa-fallback.html"), join(client, "404.html"));
+}
+if (base && existsSync(join(client, base))) {
+  cpSync(join(client, base), client, { recursive: true });
+  rmSync(join(client, base), { recursive: true, force: true });
+}
+
+// 2. Sitemap from the built pages
+const pages = [];
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { if (name !== "assets") walk(p); }
+    else if (name === "index.html") pages.push("/" + relative(client, dir).split("\\").join("/"));
+  }
+})(client);
+const order = (u) => (u === "/" ? 0 : u === "/songs" ? 1 : u === "/bible" ? 2 : u.startsWith("/books/") ? 3 : u.startsWith("/bible/") ? 4 : 5);
+pages.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+const urls = pages.map((p) => (p === "/" ? "/" : `${p.replace(/\/$/, "")}/`));
+writeFileSync(join(client, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(join(client, "robots.txt"), NOINDEX ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+
+const read = (n) => JSON.parse(readFileSync(join("data/cache", `${n}.json`), "utf8"));
+const songs = read("songs").length;
+const resources = read("resources").length;
+const books = read("books_home").filter((b) => urls.includes(`/books/${b.key}/`));
+const titles = new Map(read("books").map((b) => [b.id, b.title]));
+writeFileSync(join(client, "llms.txt"), `# Praise Library
+
+> Praise Library is a free online library of Christadelphian song resources: ${songs} hymns and worship songs from the Green Hymn Book and the Purple, Orange and Blue Worship Books, with ${resources.toLocaleString("en")} links to recordings, videos, backing tracks, piano-only tracks, sheet music and lyrics, and the Bible passages each song draws on. It links to resources hosted by their owners and does not host audio. Each song page has a built-in player.
+
+## Browse
+- [All songs A–Z](${SITE}/songs/)
+- [Songs by Bible chapter](${SITE}/bible/)
+${books.map((b) => `- [${titles.get(b.id)}](${SITE}/books/${b.key}/)`).join("\n")}
+
+## Contact
+- contact@praiselibrary.com
+`);
+console.log(`postbuild: ${urls.length} pages in sitemap (${SITE})${NOINDEX ? ", noindex preview" : ""}`);

@@ -1,0 +1,41 @@
+// Downloads the public song data from Supabase into data/cache/*.json before each build.
+// Runs in GitHub Actions (Claude's workspace can't reach Supabase; it tests with data/fixture/).
+// Only public, read-only views are used, with the publishable key from app/config.ts.
+import { mkdir, writeFile, cp } from "node:fs/promises";
+import { SUPABASE_URL, SUPABASE_KEY } from "../app/config.ts";
+
+const OUT = "data/cache";
+export const QUERIES = {
+  books: "Books?select=id,title,short_name,description,publisher,publish_date,website,image_url,color&order=id",
+  books_home: "v_books_home?select=id,key,sort_order,spine_color,spine_ink&order=id",
+  songs: "v_songs_full?select=id,slug,title,alternate_title,first_line,year_written,description,composers,lyricists,themes,bible_references,copyright_notes,key&status=eq.published&order=id",
+  song_books: "Song%20Books?select=song_id,book_id,song_number,page_number&order=id",
+  resources: "v_song_resources?select=resource_id,song_id,source,resource_type,title,artist_name,channel_name,external_link,embed_url,embed_blocked,image_url,album_title,section,section_rank,type_rank,source_rank&order=resource_id",
+  cards: "v_song_cards?select=id,book_label,book_color,has_playable,play_embed_url,primary_reference&order=id",
+};
+
+async function fetchAll(path) {
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const sep = path.includes("?") ? "&" : "?";
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}${sep}limit=1000&offset=${offset}`, {
+      headers: { apikey: SUPABASE_KEY },
+    });
+    if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+    const page = await res.json();
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+
+await mkdir(OUT, { recursive: true });
+if (process.argv.includes("--fixture")) {
+  await cp("data/fixture", OUT, { recursive: true });
+  console.log("Using data/fixture (offline sample)");
+} else {
+  for (const [name, q] of Object.entries(QUERIES)) {
+    const rows = await fetchAll(q);
+    await writeFile(`${OUT}/${name}.json`, JSON.stringify(rows));
+    console.log(`${name}: ${rows.length} rows`);
+  }
+}

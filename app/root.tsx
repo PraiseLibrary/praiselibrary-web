@@ -1,20 +1,25 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import {
   Link,
   Links,
   Meta,
+  NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
+  isRouteErrorResponse,
   useLocation,
   useNavigate,
+  useSearchParams,
 } from "react-router";
 import { initPlayer } from "./player/cmplayer";
-import { songCards } from "./data/songs";
+import { SearchPopup } from "./components/SearchPopup";
+import { CONTACT } from "./config";
 import "./app.css";
 
 export function links() {
   return [
+    { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.svg`, type: "image/svg+xml" },
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     {
@@ -29,8 +34,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en-AU">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="robots" content="noindex" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#1f2a54" />
         <Meta />
         <Links />
       </head>
@@ -43,86 +48,103 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Pages are static, so only reload page data when the address itself changes
+// (not when ?search=1 opens or closes the search popup).
+export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) {
+  return currentUrl.pathname !== nextUrl.pathname;
+}
+
 export default function App() {
   const navigate = useNavigate();
-  const [searchOpen, setSearchOpen] = useState(false);
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const searchOpen = params.get("search") === "1";
 
   // Start the player once. It lives outside React (on document.body), so nothing React renders
-  // can rebuild it. "Open song page" in the player navigates inside the app.
+  // can rebuild it. "Open song page" in the player navigates inside the site.
   useEffect(() => {
     const P = initPlayer();
-    if (P) P.onOpen = (item: { href?: string } | null) => item?.href && navigate(item.href);
+    if (P) P.onOpen = (item: { href?: string } | null) => { if (item?.href) navigate(item.href); };
   }, [navigate]);
+
+  // The search popup is part of the address (?search=1), so the phone's Back button closes it.
+  const openSearch = useCallback(() => {
+    const p = new URLSearchParams(location.search);
+    p.set("search", "1");
+    navigate({ pathname: location.pathname, search: `?${p}` }, { preventScrollReset: true });
+  }, [location, navigate]);
+  const closeSearch = useCallback(() => {
+    if (location.key !== "default") navigate(-1);
+    else {
+      const p = new URLSearchParams(location.search);
+      p.delete("search");
+      navigate({ pathname: location.pathname, search: p.size ? `?${p}` : "" }, { replace: true, preventScrollReset: true });
+    }
+  }, [location, navigate]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === "/" && !searchOpen && !/input|textarea|select/i.test(t.tagName)) { e.preventDefault(); openSearch(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openSearch, searchOpen]);
 
   return (
     <>
+      <a href="#main" className="skip">Skip to content</a>
       <header className="top">
-        <Link to="/" className="brand">Praise Library</Link>
-        <span className="tag">React test site</span>
-        <button type="button" className="btn ghost" onClick={() => setSearchOpen(true)}>
-          Search
-        </button>
+        <div className="top-in">
+          <Link to="/" className="brand" aria-label="Praise Library home">
+            <span className="brand-mark" aria-hidden="true">♪</span> Praise Library
+          </Link>
+          <nav className="topnav" aria-label="Main">
+            <NavLink to="/songs">Songs</NavLink>
+            <NavLink to="/bible">By Bible</NavLink>
+          </nav>
+          <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <span>Search</span>
+          </button>
+        </div>
       </header>
-      <main className="page">
+      <main id="main" className="page">
         <Outlet />
       </main>
-      <TestPanel />
-      {searchOpen && <SearchPopup onClose={() => setSearchOpen(false)} />}
+      <Footer />
+      {searchOpen && <SearchPopup onClose={closeSearch} />}
     </>
   );
 }
 
-function SearchPopup({ onClose }: { onClose: () => void }) {
-  const [q, setQ] = useState("");
-  const results = songCards().filter((s) =>
-    `${s.title} ${s.first_line} ${s.book_label}`.toLowerCase().includes(q.toLowerCase().trim()),
-  );
+function Footer() {
   return (
-    <div className="pop-bg" onClick={onClose}>
-      <div className="pop" role="dialog" aria-label="Search" onClick={(e) => e.stopPropagation()}>
-        <input
-          autoFocus
-          className="input"
-          placeholder="Search the three test songs"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <ul className="list">
-          {results.map((s) => (
-            <li key={s.id}>
-              <Link to={`/songs/${s.slug}`} onClick={onClose}>
-                <strong>{s.title}</strong> <span className="muted">{s.book_label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="btn ghost" onClick={onClose}>Close</button>
-      </div>
-    </div>
+    <footer className="foot">
+      <p>
+        Praise Library is a free, community-run library of Christadelphian song resources. It links to recordings,
+        backing tracks, sheet music and lyrics hosted by their owners; it does not host audio.
+      </p>
+      <p>
+        <Link to="/songs">All songs</Link> · <Link to="/bible">Songs by Bible chapter</Link> ·{" "}
+        <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+      </p>
+      <p className="muted small">Bible text quoted on this site is from the King James Version (public domain).</p>
+    </footer>
   );
 }
 
-// Shows what Test 1 checks: how many player frames exist, and that the page was never reloaded.
-function TestPanel() {
-  const location = useLocation();
-  const [navs, setNavs] = useState(0);
-  const [frames, setFrames] = useState("–");
-  const [since, setSince] = useState("");
-  useEffect(() => {
-    setNavs((n) => n + 1);
-    const t = setTimeout(() => {
-      const players = document.querySelectorAll(".cmp").length;
-      const media = document.querySelectorAll(".cmp-media iframe, .cmp-media audio").length;
-      setFrames(`${players} player, ${media} media frame`);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [location.key]);
-  useEffect(() => {
-    setSince(new Date().toLocaleTimeString());
-  }, []);
+export function ErrorBoundary({ error }: { error: unknown }) {
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <aside className="testpanel" aria-label="Test information">
-      Test 1 · page loaded {since} · {navs - 1} in-app moves · {frames}
-    </aside>
+    <main className="page">
+      <title>{notFound ? "Page not found | Praise Library" : "Something went wrong | Praise Library"}</title>
+      <meta name="robots" content="noindex" />
+      <h1>{notFound ? "We couldn't find that page" : "Something went wrong"}</h1>
+      <p className="muted">{notFound ? "The link may be old or mistyped." : "Please try again in a moment."}</p>
+      <p>
+        <a className="btn" href={import.meta.env.BASE_URL}>Go to the home page</a>
+      </p>
+    </main>
   );
 }

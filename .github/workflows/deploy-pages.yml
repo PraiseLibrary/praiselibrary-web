@@ -1,8 +1,12 @@
-name: Deploy test site to GitHub Pages
+name: Build and deploy the preview site
 
+# Fetches the song data from Supabase, pre-renders every page and publishes to GitHub Pages.
+# Runs on every push, daily (so new songs appear), and from the "Run workflow" button.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "11 20 * * *" # daily, about 6:41 am Adelaide time (after the old song site's build)
   workflow_dispatch:
 
 permissions:
@@ -17,17 +21,23 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Preview address. At cutover these change to "/" and the real domain, and NOINDEX is removed.
+      BASE_PATH: /praiselibrary-web/
+      SITE_URL: https://songs.praiselibrary.com
+      NOINDEX: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:pages
-        env:
-          BASE_PATH: /praiselibrary-web/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Fetch song data from Supabase
+        run: npm run data
+      - name: Build and pre-render every page
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: build/client
 
@@ -39,4 +49,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

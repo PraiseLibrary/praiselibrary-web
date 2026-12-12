@@ -1,12 +1,15 @@
 import type { Config } from "@react-router/dev/config";
-import { songs } from "./app/data/songs";
 
-// Static site: every page is pre-rendered to an HTML file at build time, so search engines
-// (and visitors with JavaScript off) get real content. After the first page loads, navigation
-// happens in the browser, which keeps the player alive.
+// Static site: every page is pre-rendered to an HTML file at build time from data/cache
+// (downloaded from Supabase by scripts/fetch-data.mjs), so search engines and visitors
+// with JavaScript off get the full content. After the first page, navigation happens in the
+// browser, which keeps the player playing.
 export default {
   ssr: false,
-  // BASE_PATH is "/praiselibrary-web/" on GitHub Pages; "/" on a custom domain.
+  // BASE_PATH is "/praiselibrary-web/" on the GitHub Pages preview; "/" on a real domain.
   basename: process.env.BASE_PATH || "/",
-  prerender: ["/", ...songs.map((s) => `/songs/${s.slug}`)],
+  async prerender() {
+    const { allPaths } = await import("./app/data/db.server");
+    return allPaths();
+  },
 } satisfies Config;
