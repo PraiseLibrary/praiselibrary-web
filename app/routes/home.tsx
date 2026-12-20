@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
+import { TYPE_LABEL } from "../lib/format";
 import { db, shelf, toCard } from "../data/db.server";
 import { seo } from "../lib/seo";
 import { SITE_URL } from "../site";
@@ -8,6 +9,9 @@ import { SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
 import { HomeLists, Readings, RecentlyViewed } from "../components/Live";
 import { SongForTheDay } from "../components/SongForTheDay";
+
+const OCCASIONS = ["Remembrance", "Prayer", "Baptism & New Life", "Benediction", "Children & Family", "Encouragement", "Fellowship"];
+const MUSICIANS = ["Sheet music", "Backing tracks", "Piano-only tracks", "Vocal parts", "Instrumentals"];
 
 export function loader() {
   const { songs } = db();
@@ -29,7 +33,15 @@ export function loader() {
     const s = pool[Math.floor(rand() * pool.length)];
     if (!used.has(s.id)) { used.add(s.id); daily.push({ ...toCard(s), refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>); }
   }
-  return { count: songs.length, resources, books, picks, daily };
+  // "For an occasion" and "For musicians", as on the live site; only those with songs are shown.
+  const themeCount = new Map<string, number>(); const typeCount = new Map<string, number>();
+  for (const s of songs) {
+    for (const t of s.themes) themeCount.set(t, (themeCount.get(t) || 0) + 1);
+    for (const y of new Set(s.resources.map((r) => TYPE_LABEL[r.type] || r.type))) typeCount.set(y, (typeCount.get(y) || 0) + 1);
+  }
+  const occasions = OCCASIONS.filter((t) => themeCount.get(t)).map((t) => ({ name: t, n: themeCount.get(t)! }));
+  const musicians = MUSICIANS.filter((t) => typeCount.get(t)).map((t) => ({ name: t, n: typeCount.get(t)! }));
+  return { count: songs.length, resources, books, picks, daily, occasions, musicians };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -50,7 +62,7 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
 }
 
 export default function Home() {
-  const { count, resources, books, picks, daily } = useLoaderData<typeof loader>();
+  const { count, resources, books, picks, daily, occasions, musicians } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const location = useLocation();
   const qa = faq(count, resources);
@@ -113,6 +125,23 @@ export default function Home() {
           ))}
         </ul>
       </section>
+
+      {(occasions.length > 0 || musicians.length > 0) && (
+        <section className="chipsets">
+          {occasions.length > 0 && (
+            <div>
+              <h2 className="label">For an occasion</h2>
+              <p className="tags">{occasions.map((o) => <Link key={o.name} className="tag" to={`/songs/?theme=${encodeURIComponent(o.name)}`}>{o.name} <span className="tag-n">{o.n}</span></Link>)}</p>
+            </div>
+          )}
+          {musicians.length > 0 && (
+            <div>
+              <h2 className="label">For musicians</h2>
+              <p className="tags">{musicians.map((o) => <Link key={o.name} className="tag" to={`/songs/?type=${encodeURIComponent(o.name)}`}>{o.name} <span className="tag-n">{o.n}</span></Link>)}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {picks.length > 0 && (
         <section>

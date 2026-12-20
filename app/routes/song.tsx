@@ -58,7 +58,7 @@ export default function SongPage() {
   const recordings = s.resources.filter((r) => ["Official Recording", "Video"].includes(r.type)).slice(0, 10);
 
   return (
-    <article className="song">
+    <article className="song" data-song-id={s.id}>
       <JsonLd
         data={[
           {

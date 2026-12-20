@@ -20,28 +20,41 @@ export function HomeLists() {
   return (
     <>
       {popular.length > 0 && (<section><h2 className="label">Popular songs</h2><ul className="songlist">{popular.map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
-      {newly.length > 0 && (<section><h2 className="label">Newly added</h2><ul className="songlist">{newly.map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
+      {newly.length > 0 && (<section><h2 className="label">Newly added</h2><ul className="songlist">{newly.map((c) => <SongRow key={c.id} s={c} />)}</ul><p><Link to="/songs/?sort=added">See all recent additions →</Link></p></section>)}
     </>
   );
 }
 
 /** Today's Bible readings (Bible Companion plan). Each reading with songs opens to list them,
  *  using the search index saved on the phone (no extra database call, works offline). */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export function Readings({ chapters }: { chapters?: string[] }) {
   const [rows, setRows] = useState<{ reading_no: number; label: string; song_count: number; date_label: string }[] | null>(null);
+  const [today] = useState(() => ymd(new Date()));
+  const [day, setDay] = useState(today);
   useEffect(() => {
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    rpc<typeof rows>("cm_daily_readings", { p_date: today }).then(setRows).catch(() => setRows([]));
-  }, []);
+    let live = true;
+    rpc<typeof rows>("cm_daily_readings", { p_date: day }).then((r) => live && setRows(r)).catch(() => live && setRows((old) => old ?? []));
+    return () => { live = false; };
+  }, [day]);
   if (!rows?.length) return null;
   const have = chapters ? new Set(chapters) : null;
+  const step = (n: number) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); setDay(ymd(d)); };
   return (
     <section className="card readings">
-      <h2 className="label">Today's readings · {rows[0].date_label}</h2>
+      <div className="readings-head">
+        <h2 className="label">{day === today ? "Today's readings" : "Readings"} · {rows[0].date_label}</h2>
+        <div className="readings-nav">
+          <button type="button" className="btn sq" onClick={() => step(-1)} aria-label="Previous day">‹</button>
+          <input type="date" className="input" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Choose a day" />
+          <button type="button" className="btn sq" onClick={() => step(1)} aria-label="Next day">›</button>
+          {day !== today && <button type="button" className="linkbtn" onClick={() => setDay(today)}>Today</button>}
+        </div>
+      </div>
       <ul className="plain">
         {rows.map((r) => (
-          <li key={r.reading_no}>
+          <li key={`${day}-${r.reading_no}`}>
             {r.song_count > 0 && (!have || have.has(r.label)) ? (
               <ReadingSongs label={r.label} count={r.song_count} />
             ) : (

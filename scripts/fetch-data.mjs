@@ -16,6 +16,8 @@ export const QUERIES = {
   people: "People?select=id,full_name,kind,biography,location,website&order=id",
   albums: "Albums?select=id,title,album_type,year,description,label,spotify_url,cover_image_url,website&order=id",
   song_albums: "v_song_albums?select=song_id,album_id,track_number,track_label,artist",
+  featured: "v_featured_passages?select=ord,reference,bible_book,quote,song_count&order=ord",
+  book_links: "v_collection_links?select=book_id,title,link_type,source,external_link&target_type=eq.book&approval_status=eq.approved&order=book_id,link_type,title",
   info: "v_info_entries?select=id,kind,sort_order,year_label,title,subtitle,body,url,url_label,status&order=kind,sort_order",
 };
 

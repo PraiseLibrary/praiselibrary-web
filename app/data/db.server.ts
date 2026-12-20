@@ -10,7 +10,7 @@ export type { Album, Book, BookEntry, Card, InfoEntry, Person, Resource, Song } 
 const DIR = join(process.cwd(), "data", "cache");
 const read = <T,>(name: string): T[] => {
   try { return JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8")); }
-  catch (e) { if (["lyrics"].includes(name)) return []; throw e; }
+  catch (e) { if (["lyrics", "featured", "book_links"].includes(name)) return []; throw e; }
 };
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 /** Address for people and albums: "<id>-<name>". The id keeps old links working if a name is corrected. */
@@ -130,7 +130,17 @@ function load() {
     body: i.body, url: i.url, urlLabel: i.url_label, status: i.status || null,
   })).sort((a, b) => a.sort - b.sort);
 
+  // Featured passages (By Bible) and whole-book links (book pages, e.g. a Spotify playlist of the book)
+  const featured = read<{ ord: number; reference: string; bible_book: string; quote: string | null; song_count: number }>("featured")
+    .map((f) => ({ reference: f.reference, book: f.bible_book, quote: f.quote, count: Number(f.song_count) || 0 }));
+  const bookLinks = new Map<number, { title: string; type: string; source: string; url: string }[]>();
+  for (const l of read<{ book_id: number; title: string; link_type: string; source: string; external_link: string }>("book_links")) {
+    if (!l.external_link) continue;
+    const list = bookLinks.get(l.book_id) || []; list.push({ title: l.title, type: l.link_type, source: l.source, url: l.external_link }); bookLinks.set(l.book_id, list);
+  }
+
   return {
+    featured, bookLinks,
     books, songs, songById, songBySlug: new Map(songs.map((s) => [s.slug, s])), byChapter, chapters, chapterBySlug,
     persons, personSongs, albums, albumTracks, info,
   };
@@ -186,6 +196,6 @@ export const fullName = (s: Song) => (isGreenHymn(s) ? `${s.title} – ${cleanLi
 export function allPaths() {
   const { songs, chapters } = db();
   const { persons, albums } = db();
-  return ["/", "/songs", "/bible", "/about", "/privacy", "/playlists", "/albums", "/composers",
+  return ["/", "/songs", "/bible", "/about", "/privacy", "/donate", "/playlists", "/albums", "/composers",
     ...albums.map((a) => `/albums/${a.slug}`), ...persons.map((p) => `/composers/${p.slug}`), ...shelf().map((b) => `/books/${b.key}`), ...chapters.map((c) => `/bible/${refSlug(c)}`), ...songs.map((s) => `/song/${s.slug}`)];
 }

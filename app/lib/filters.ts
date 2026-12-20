@@ -6,11 +6,12 @@ export type FilterState = {
   book: string[]; theme: string[]; bible: string[]; ch: string[]; type: string[];
   play: boolean; q: string; sort: SortKey; dir: "asc" | "desc"; view: "list" | "grid";
 };
-export type SortKey = "title" | "number" | "firstline";
+export type SortKey = "title" | "number" | "firstline" | "added";
 export const SORTS: { key: SortKey; label: string }[] = [
   { key: "title", label: "Title" },
   { key: "number", label: "Book and number" },
   { key: "firstline", label: "First line" },
+  { key: "added", label: "Recently added" },
 ];
 export const MULTI = ["book", "theme", "bible", "ch", "type"] as const;
 export type MultiKey = (typeof MULTI)[number];
@@ -65,6 +66,7 @@ export function applyFilters(rows: Row[], f: FilterState): Row[] {
   const by = {
     title: (a: Row, b: Row) => a.title.localeCompare(b.title, "en", { numeric: true }),
     firstline: (a: Row, b: Row) => (a.firstLine || "~").localeCompare(b.firstLine || "~", "en", { numeric: true }),
+    added: (a: Row, b: Row) => b.id - a.id,
     number: (a: Row, b: Row) => a.o - b.o || a.title.localeCompare(b.title, "en", { numeric: true }),
   }[f.sort];
   out.sort(by);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, data, useLoaderData, useNavigate } from "react-router";
-import { bookEntries, shelf } from "../data/db.server";
+import { bookEntries, db, shelf } from "../data/db.server";
 import { breadcrumbLd, seo } from "../lib/seo";
 import { trimText } from "../lib/format";
 import { SITE_URL } from "../site";
@@ -10,7 +10,7 @@ import { JsonLd } from "../components/JsonLd";
 export function loader({ params }: { params: { key?: string } }) {
   const book = shelf().find((b) => b.key === params.key);
   if (!book) throw data("Book not found", { status: 404 });
-  return { book, entries: bookEntries(book.key) };
+  return { book, entries: bookEntries(book.key), links: db().bookLinks.get(book.id) || [] };
 }
 
 export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> }) {
@@ -25,7 +25,7 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
 }
 
 export default function BookPage() {
-  const { book: b, entries } = useLoaderData<typeof loader>();
+  const { book: b, entries, links } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const [num, setNum] = useState("");
   const [missing, setMissing] = useState(false);
@@ -62,6 +62,30 @@ export default function BookPage() {
           {missing && <p className="muted small" role="status">No song with that number in this book.</p>}
         </div>
       </header>
+      {links.length > 0 && (
+        <section className="card wholebook">
+          <h2 className="label">Listen to the whole book</h2>
+          <ul className="plain">
+            {links.map((l) => {
+              const embed = l.url.match(/open\.spotify\.com\/(?:embed\/)?((?:album|playlist)\/[A-Za-z0-9]+)/);
+              return (
+                <li key={l.url} className="resrow">
+                  <span className="restext"><span className="restitle">{l.title}</span><span className="muted small">{l.source} · {l.type}</span></span>
+                  {embed && (
+                    <button type="button" className="btn primary sq" aria-label={`Play ${l.title}`}
+                      onClick={() => window.CMPlayer?.load({ url: `https://open.spotify.com/embed/${embed[1]}`, title: b.title, sub: `${l.source} ${l.type.toLowerCase()}`, href: `/books/${b.key}/` })}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z" fill="currentColor" /></svg>
+                    </button>
+                  )}
+                  <a className="btn sq" href={l.url} target="_blank" rel="noopener" aria-label={`Open ${l.title} on ${l.source}`}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <ul className="songlist">
         {entries.map((e) => <SongRow key={`${e.card.id}-${e.number}`} s={e.card} number={e.number} />)}
       </ul>

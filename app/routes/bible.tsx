@@ -16,7 +16,7 @@ const NT_START = BOOKS.indexOf("Matthew");
 const SHORT: Record<string, string> = { Deuteronomy: "Deut.", Ecclesiastes: "Eccles.", "Song of Solomon": "Song of Sol.", Lamentations: "Lament.", "1 Thessalonians": "1 Thess.", "2 Thessalonians": "2 Thess.", Philippians: "Philipp.", "1 Chronicles": "1 Chron.", "2 Chronicles": "2 Chron.", Zephaniah: "Zeph.", "2 Corinthians": "2 Cor.", "1 Corinthians": "1 Cor." };
 
 export function loader() {
-  const { chapters, byChapter } = db();
+  const { chapters, byChapter, featured: feat } = db();
   const books = BOOKS.map((name, i) => {
     const alias = name === "Psalm" ? ["Psalm", "Psalms"] : name === "Song of Solomon" ? ["Song of Solomon", "Song of Songs"] : [name];
     const chs = chapters.filter((c) => alias.includes(bibleBookOf(c)));
@@ -28,7 +28,8 @@ export function loader() {
       chapters: chs.map((c) => ({ chapter: c, slug: refSlug(c), count: byChapter.get(c)!.length, n: c.slice(bibleBookOf(c).length).trim() })),
     };
   });
-  return { books, total: chapters.length, chapters };
+  const featured = feat.map((f) => ({ ...f, slug: byChapter.has(f.reference) ? refSlug(f.reference) : null, count: byChapter.get(f.reference)?.length ?? f.count }));
+  return { books, total: chapters.length, chapters, featured };
 }
 
 export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> }) {
@@ -44,7 +45,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 export default function Bible() {
-  const { books, chapters } = useLoaderData<typeof loader>();
+  const { books, chapters, featured } = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
   const hydrated = useHydrated();
   const selected = hydrated ? params.get("book") : null;
@@ -60,6 +61,20 @@ export default function Bible() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Praise Library</Link> › <span aria-current="page">By Bible</span></nav>
       <h1>Songs by Bible book</h1>
       <Readings chapters={chapters} />
+      {featured.length > 0 && (
+        <section className="featured">
+          <h2 className="label">Featured passages</h2>
+          <ul className="featured-list">
+            {featured.map((f) => (
+              <li key={f.reference} className="card">
+                <h3>{f.reference}</h3>
+                {f.quote && <p className="quote">{f.quote}</p>}
+                {f.slug ? <Link to={`/bible/${f.slug}`}>{f.count} song{f.count === 1 ? "" : "s"} on {f.reference} →</Link> : <span className="muted small">{f.count} songs</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="muted">Pick a book from the shelves. Darker spines have more songs.</p>
       {[false, true].map((nt) => (
         <section key={String(nt)} className="bshelf-wrap">

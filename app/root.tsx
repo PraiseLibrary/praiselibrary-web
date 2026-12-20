@@ -13,11 +13,14 @@ import {
   useSearchParams,
 } from "react-router";
 import { initPlayer } from "./player/cmplayer";
+import { initEmbedGuard } from "./player/embedguard";
+import { visitorId } from "./lib/play";
 import { useHydrated } from "./lib/hydrated";
 import { useRenamedRedirect } from "./lib/renamed";
 import { SearchPopup } from "./components/SearchPopup";
 import { CONTACT } from "./config";
 import "./app.css";
+import { usePageViews } from "./lib/analytics";
 
 export function links() {
   return [
@@ -61,6 +64,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 export default function App() {
+  usePageViews();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -71,6 +75,7 @@ export default function App() {
   // can rebuild it. "Open song page" in the player navigates inside the site.
   useEffect(() => {
     const P = initPlayer();
+    initEmbedGuard(visitorId);
     if (P) P.onOpen = (item: { href?: string } | null) => { if (item?.href) navigate(item.href); };
   }, [navigate]);
 
@@ -182,7 +187,7 @@ function Footer() {
       <p>
         <Link to="/songs">All songs</Link> · <Link to="/bible">By Bible chapter</Link> · <Link to="/albums">Albums</Link> ·{" "}
         <Link to="/composers">Composers</Link> · <Link to="/playlists">Playlists</Link> · <Link to="/about">About</Link> ·{" "}
-        <Link to="/privacy">Privacy</Link>
+        <Link to="/privacy">Privacy</Link> · <Link to="/donate">Donate</Link>
       </p>
       <p>
         Suggest a song or report a problem: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>

@@ -372,3 +372,25 @@ ul.plain li:last-child { border-bottom: 0; }
 .btn { white-space: nowrap; }
 @media (max-width: 420px) { .resrow .iconbtn { width: 40px; height: 40px; } .resrow { gap: 8px; } }
 #bible-book { scroll-margin-top: 76px; }
+/* Featured passages, whole-book links */
+.featured-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.featured-list .card { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.featured-list h3 { margin: 0; font: 600 1.25rem/1.2 var(--font-display); }
+.featured-list .quote { margin: 0; font: italic 1.05rem/1.4 var(--font-display); color: var(--ink-2); flex: 1; }
+.wholebook .resrow { display: flex; align-items: center; gap: 10px; }
+.wholebook .restext { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 767px) { .featured-list { grid-auto-flow: column; grid-auto-columns: 82%; grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .featured-list .card { scroll-snap-align: start; } }
+.chipsets { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2, #f3ecdc); color: var(--ink); text-decoration: none; font-size: .95rem; }
+.tag:hover { border-color: var(--gold); }
+.tag-n { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.readings-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.readings-nav { display: flex; align-items: center; gap: 6px; }
+.readings-nav .input { width: auto; min-height: 38px; padding: 4px 8px; }
+.readings-nav .btn.sq { min-width: 38px; min-height: 38px; padding: 0; font-size: 1.2rem; }
+/* Player message when YouTube won't embed a video (ported from the live site) */
+.cmp-blocked { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: #0e1018; color: #faf6ee; }
+.cmp-blocked p { margin: 0; font-size: 14px; line-height: 1.45; color: #c4baa0; max-width: 340px; }
+.cmp-blocked a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 8px; background: var(--gold); color: #14161f; font-weight: 600; font-size: 14px; text-decoration: none; }
+.btn.primary.sq { color: #fff; }

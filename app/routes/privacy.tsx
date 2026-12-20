@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { seo } from "../lib/seo";
-import { CONTACT } from "../config";
+import { CONTACT, GTM_ID } from "../config";
 
 // Describes what this React site actually does. Review with Josh before cutover (action 28).
 export function meta() {
@@ -19,7 +19,9 @@ export default function Privacy() {
       <ul>
         <li><strong>Playlists, recently viewed songs and your chosen Bible version</strong> are saved in your browser only. We never see them. Clearing your browser data removes them.</li>
         <li><strong>Offline copies.</strong> If you install the site or browse it, pages are saved on your device so they open with a weak signal.</li>
-        <li>We don't use advertising or tracking cookies.</li>
+        {GTM_ID
+          ? <li>We use <strong>Google Analytics</strong> (through Google Tag Manager) to count visits to each page and which features are used. It sets cookies in your browser. We don't use advertising cookies or show ads.</li>
+          : <li>We don't use advertising or tracking cookies.</li>}
       </ul>
 
       <h2>What we record</h2>
