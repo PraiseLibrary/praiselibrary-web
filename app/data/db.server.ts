@@ -3,12 +3,23 @@
 // ".server" keeps this file and the full data set out of the browser bundle.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bookKey, chapterOf, cleanLine, list, refSlug } from "../lib/format";
-import type { Book, Card, Song } from "./types";
-export type { Book, BookEntry, Card, Resource, Song } from "./types";
+import { bookKey, chapterOf, chapterOrder, cleanLine, list, refSlug } from "../lib/format";
+import type { Album, Book, Card, InfoEntry, LyricStep, Person, Song } from "./types";
+export type { Album, Book, BookEntry, Card, InfoEntry, Person, Resource, Song } from "./types";
 
 const DIR = join(process.cwd(), "data", "cache");
-const read = <T,>(name: string): T[] => JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8"));
+const read = <T,>(name: string): T[] => {
+  try { return JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8")); }
+  catch (e) { if (["lyrics"].includes(name)) return []; throw e; }
+};
+const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+/** Address for people and albums: "<id>-<name>". The id keeps old links working if a name is corrected. */
+export const idSlug = (id: number, name: string) => `${id}-${slugify(name) || "x"}`;
+type RawPerson = { id: number; full_name: string; kind: string | null; biography: string | null; location: string | null; website: string | null };
+type RawContrib = { song_id: number; person_id: number; contribution_type: string | null };
+type RawAlbum = { id: number; title: string; album_type: string | null; year: number | null; description: string | null; label: string | null; spotify_url: string | null; cover_image_url: string | null; website: string | null };
+type RawSongAlbum = { song_id: number; album_id: number; track_number: number | null; track_label: string | null; artist: string | null };
+type RawInfo = { id: number | string; kind: string; sort_order: number | string | null; year_label: string | null; title: string; subtitle: string | null; body: string | null; url: string | null; url_label: string | null; status: string | null };
 
 type RawBook = { id: number; title: string; short_name: string | null; description: string | null; publisher: string | null; publish_date: number | null; website: string | null; image_url: string | null; color: string | null };
 type RawHome = { id: number; key: string; sort_order: number | null; spine_color: string | null; spine_ink: string | null };
@@ -37,6 +48,7 @@ function load() {
       description: s.description, composers: list(s.composers), lyricists: list(s.lyricists), themes: list(s.themes),
       refs: list(s.bible_references), copyright: s.copyright_notes, key: s.key, books: [], resources: [],
       label: c?.book_label ?? null, color: c?.book_color ?? null, playUrl: c?.play_embed_url ?? null, image: null,
+      composerLinks: [], albums: [], lyrics: null,
     };
   });
   const songById = new Map(songs.map((s) => [s.id, s]));
@@ -69,10 +81,59 @@ function load() {
     if (!byChapter.has(ch)) byChapter.set(ch, []);
     byChapter.get(ch)!.push(s);
   }
-  const chapters = [...byChapter.keys()].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  const chapters = [...byChapter.keys()].sort((a, b) => { const x = chapterOrder(a), y = chapterOrder(b); return x[0] - y[0] || x[1] - y[1] || a.localeCompare(b); });
   const chapterBySlug = new Map(chapters.map((c) => [refSlug(c), c]));
 
-  return { books, songs, songById, songBySlug: new Map(songs.map((s) => [s.slug, s])), byChapter, chapters, chapterBySlug };
+  // Composers (Song Contributors -> People)
+  const people = new Map(read<RawPerson>("people").map((p) => [p.id, p]));
+  const personSongs = new Map<number, Song[]>();
+  for (const c of read<RawContrib>("contributors")) {
+    const s = songById.get(c.song_id), p = people.get(c.person_id);
+    if (!s || !p || (c.contribution_type && c.contribution_type !== "composer")) continue;
+    if (s.composerLinks.some((x) => x.id === p.id)) continue;
+    s.composerLinks.push({ id: p.id, name: p.full_name, slug: idSlug(p.id, p.full_name) });
+    if (!personSongs.has(p.id)) personSongs.set(p.id, []);
+    personSongs.get(p.id)!.push(s);
+  }
+  const persons: Person[] = [...personSongs.keys()].map((id) => {
+    const p = people.get(id)!;
+    return { id, slug: idSlug(id, p.full_name), name: p.full_name, kind: p.kind, bio: p.biography, location: p.location, website: p.website };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+
+  // Albums
+  const rawAlbums = new Map(read<RawAlbum>("albums").map((a) => [a.id, a]));
+  const albumTracks = new Map<number, { song: Song; track: number | null; label: string | null; artist: string | null }[]>();
+  for (const t of read<RawSongAlbum>("song_albums")) {
+    const s = songById.get(t.song_id), a = rawAlbums.get(t.album_id);
+    if (!s || !a) continue;
+    if (!albumTracks.has(a.id)) albumTracks.set(a.id, []);
+    const list = albumTracks.get(a.id)!;
+    if (!list.some((x) => x.song.id === s.id)) list.push({ song: s, track: t.track_number, label: t.track_label, artist: t.artist });
+    if (!s.albums.some((x) => x.id === a.id)) s.albums.push({ id: a.id, slug: idSlug(a.id, a.title), title: a.title, year: a.year, track: t.track_label || (t.track_number != null ? String(t.track_number) : null), image: a.cover_image_url });
+  }
+  const albums: Album[] = [...albumTracks.keys()].map((id) => {
+    const a = rawAlbums.get(id)!;
+    const artists = [...new Set(albumTracks.get(id)!.map((t) => t.artist).filter(Boolean))] as string[];
+    return { id, slug: idSlug(id, a.title), title: a.title, type: a.album_type, year: a.year, description: a.description, label: a.label, spotify: a.spotify_url, cover: a.cover_image_url, website: a.website, artist: artists.length === 1 ? artists[0] : artists.length ? "Various" : null };
+  }).sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title));
+  for (const list of albumTracks.values()) list.sort((a, b) => (a.track ?? 1e9) - (b.track ?? 1e9) || a.song.title.localeCompare(b.song.title));
+
+  // Lyrics cleared for display only (the download asks for nothing else)
+  for (const l of read<{ song_id: number; steps: LyricStep[] }>("lyrics")) {
+    const s = songById.get(l.song_id);
+    if (s) s.lyrics = l.steps;
+  }
+
+  // About page entries
+  const info: InfoEntry[] = read<RawInfo>("info").map((i) => ({
+    id: Number(i.id), kind: i.kind, sort: Number(i.sort_order ?? 0), yearLabel: i.year_label, title: i.title, subtitle: i.subtitle,
+    body: i.body, url: i.url, urlLabel: i.url_label, status: i.status || null,
+  })).sort((a, b) => a.sort - b.sort);
+
+  return {
+    books, songs, songById, songBySlug: new Map(songs.map((s) => [s.slug, s])), byChapter, chapters, chapterBySlug,
+    persons, personSongs, albums, albumTracks, info,
+  };
 }
 
 let cache: ReturnType<typeof load> | null = null;
@@ -124,5 +185,7 @@ export const fullName = (s: Song) => (isGreenHymn(s) ? `${s.title} – ${cleanLi
 /** Every address to pre-render, in sitemap order. */
 export function allPaths() {
   const { songs, chapters } = db();
-  return ["/", "/songs", "/bible", ...shelf().map((b) => `/books/${b.key}`), ...chapters.map((c) => `/bible/${refSlug(c)}`), ...songs.map((s) => `/song/${s.slug}`)];
+  const { persons, albums } = db();
+  return ["/", "/songs", "/bible", "/about", "/privacy", "/playlists", "/albums", "/composers",
+    ...albums.map((a) => `/albums/${a.slug}`), ...persons.map((p) => `/composers/${p.slug}`), ...shelf().map((b) => `/books/${b.key}`), ...chapters.map((c) => `/bible/${refSlug(c)}`), ...songs.map((s) => `/song/${s.slug}`)];
 }

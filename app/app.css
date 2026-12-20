@@ -182,3 +182,66 @@ ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ul.plain li:last-child { border-bottom: 0; }
 .readings { margin-top: 8px; }
+
+/* Filters */
+.selects { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.sel { display: flex; flex-direction: column; gap: 2px; min-width: 150px; flex: 1 1 150px; max-width: 260px; }
+.sel .select { width: 100%; min-height: 40px; }
+.check { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 15px; }
+
+/* Song for the day */
+.sotd { display: flex; gap: 18px; align-items: flex-start; }
+.sotd .art { border-radius: 12px; }
+.sotd h2 { margin: 2px 0 4px; font-size: 30px; }
+.sotd h2 a { color: var(--ink); text-decoration: none; }
+.sotd-text { min-width: 0; }
+@media (max-width: 560px) { .sotd { flex-direction: column; } }
+
+/* Playlists */
+.notice { background: color-mix(in srgb, var(--gold) 16%, var(--paper)); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line)); border-radius: 8px; padding: 8px 12px; color: var(--ink-2); }
+.small-pop { max-width: 480px; }
+.hitbtn { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; font: inherit; flex-direction: column; align-items: flex-start; gap: 0; }
+.linkish { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.plrow.on { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.rowbtns { display: flex; gap: 4px; align-items: center; flex: none; }
+.small-icon { width: 34px; height: 34px; font-size: 14px; }
+.iconbtn[disabled] { opacity: .35; cursor: default; }
+@media (max-width: 767px) { .small-icon { width: 38px; height: 38px; } }
+@media (max-width: 420px) { .hide-xs { display: none; } }
+
+/* Albums, composers */
+.cover.square { width: 128px; height: 128px; border-radius: 10px; }
+.cols { columns: 2 240px; padding-left: 18px; }
+.cols li { padding: 3px 0; break-inside: avoid; }
+
+/* About, privacy */
+.verse { margin: 8px 0 18px; padding: 12px 18px; border-left: 3px solid var(--gold); font: 600 22px/1.4 var(--font-display); color: var(--ink-2); background: var(--card); border-radius: 0 10px 10px 0; }
+.verse cite { display: block; font: 500 12px var(--font-mono); letter-spacing: .06em; color: var(--gold-ink); margin-top: 6px; font-style: normal; }
+.principles { padding-left: 18px; }
+.principles li { margin: 6px 0; }
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+.timeline li { padding: 6px 0 6px 16px; position: relative; }
+.timeline li.step::before { content: ""; position: absolute; left: -6px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.timeline li.st-done::before { background: var(--gold); }
+.timeline li.st-next::before { background: var(--navy); }
+.timeline .when { display: inline-block; min-width: 82px; font: 500 12px var(--font-mono); color: var(--gold-ink); margin-right: 8px; }
+.timeline li.phase { padding-top: 18px; }
+.timeline .phase-name { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.prose { max-width: 70ch; }
+.prose h2 { font-size: 24px; }
+
+/* Lyrics */
+.lyrics .stanza { margin: 10px 0; }
+.lyrics .stanza p { margin: 0; font: 600 20px/1.45 var(--font-display); }
+.lyrics .stanza-name { font: 500 12px var(--font-mono) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: 2px !important; }
+.lyrics .k-chorus p:not(.stanza-name) { font-style: italic; }
+.lyrics .voice { font: 500 13px var(--font-body); color: var(--ink-3); font-style: normal; }
+@media (max-width: 420px) {
+  .top-in { gap: 8px; padding: 10px 12px; }
+  .brand { font-size: 20px; gap: 6px; }
+  .brand-mark { width: 26px; height: 26px; font-size: 15px; }
+  .topnav { gap: 0; }
+  .topnav a { padding: 8px 5px; font-size: 14px; }
+  .searchbtn { padding: 8px 10px; }
+}
+.principles strong { display: block; }

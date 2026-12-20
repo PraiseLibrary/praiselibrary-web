@@ -9,6 +9,9 @@ import { Art, PlayIcon, SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
 import { BiblePanel } from "../components/BiblePanel";
 import { ShareButton, rememberSong } from "../components/Live";
+import { AddToPlaylist } from "../components/AddToPlaylist";
+import { Lyrics } from "../components/Lyrics";
+import type { PItem } from "../lib/playlists";
 
 export function loader({ params }: { params: { slug?: string } }) {
   const s = db().songBySlug.get(params.slug ?? "");
@@ -47,6 +50,8 @@ export default function SongPage() {
   const composers = s.composers.join(", ");
   const play = (r: Resource) => playItem({ songId: s.id, slug: s.slug, title: s.title, composers, label: s.label, url: r.embed!, resourceId: r.id });
   const sections = [...new Set(s.resources.map((r) => r.section))];
+  const base: PItem = { s: s.id, g: s.slug, ti: s.title, l: s.label, i: s.image, c: composers };
+  const songItem: PItem = { ...base, pu: s.playUrl };
   useEffect(() => {
     rememberSong({ id: s.id, slug: s.slug, title: s.title, firstLine: s.firstLine, label: s.label, color: s.color, image: s.image, playUrl: s.playUrl, composers });
   }, [s.id]);
@@ -96,13 +101,14 @@ export default function SongPage() {
           )}
           <h1>{s.title}</h1>
           {s.firstLine && cleanLine(s.firstLine).toLowerCase() !== s.title.toLowerCase() && <p className="quote">“{cleanLine(s.firstLine)}”</p>}
-          {composers && <p className="muted">{composers}</p>}
+          {composers && <p className="muted"><Composers s={s} /></p>}
           <p className="actions">
             {main && (
               <button type="button" className="btn primary" onClick={() => play(main)}>
                 <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
               </button>
             )}
+            {main && <AddToPlaylist item={songItem} what={`“${s.title}”`} />}
             <ShareButton title={s.title} text={`${s.title}${s.label ? ` (${s.label})` : ""} on Praise Library`} />
           </p>
         </div>
@@ -130,6 +136,7 @@ export default function SongPage() {
                       <PlayIcon />
                     </button>
                   )}
+                  {r.embed && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
                   <a href={r.link} target="_blank" rel="noopener" className="iconbtn ghost" aria-label={`Open on ${r.source}`} onClick={() => trackClick(s.id, r.id)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
                   </a>
@@ -141,6 +148,8 @@ export default function SongPage() {
       ) : (
         <p className="muted">No recordings linked yet. Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
       )}
+
+      {s.lyrics && <Lyrics steps={s.lyrics} copyright={s.copyright} />}
 
       <BiblePanel refs={s.refs} />
 
@@ -160,7 +169,17 @@ export default function SongPage() {
               </dd>
             </>
           )}
-          {s.composers.length > 0 && (<><dt>Composer</dt><dd>{composers}</dd></>)}
+          {s.composers.length > 0 && (<><dt>Composer</dt><dd><Composers s={s} /></dd></>)}
+          {s.albums.length > 0 && (
+            <>
+              <dt>Albums</dt>
+              <dd>
+                {s.albums.map((a, i) => (
+                  <span key={a.id}>{i > 0 && ", "}<Link to={`/albums/${a.slug}`}>{a.title}</Link>{a.year ? <span className="muted"> ({a.year})</span> : null}</span>
+                ))}
+              </dd>
+            </>
+          )}
           {s.lyricists.length > 0 && (<><dt>Words</dt><dd>{s.lyricists.join(", ")}</dd></>)}
           {s.year && (<><dt>Written</dt><dd>{s.year}</dd></>)}
           {s.key && (<><dt>Key</dt><dd>{s.key}</dd></>)}
@@ -197,7 +216,21 @@ export default function SongPage() {
         </section>
       ))}
 
-      {s.copyright && <p className="muted small">{s.copyright}</p>}
+      {s.copyright && !s.lyrics && <p className="muted small">{s.copyright}</p>}
     </article>
+  );
+}
+
+/** Composer names, linked to their pages where the library knows them. */
+function Composers({ s }: { s: { composers: string[]; composerLinks: { id: number; name: string; slug: string }[] } }) {
+  const linked = new Map(s.composerLinks.map((p) => [p.name.toLowerCase(), p]));
+  const names = s.composers.length ? s.composers : s.composerLinks.map((p) => p.name);
+  return (
+    <>
+      {names.map((n, i) => {
+        const p = linked.get(n.toLowerCase()) || (s.composerLinks.length === names.length ? s.composerLinks[i] : undefined);
+        return <span key={n}>{i > 0 && ", "}{p ? <Link to={`/composers/${p.slug}`}>{n}</Link> : n}</span>;
+      })}
+    </>
   );
 }

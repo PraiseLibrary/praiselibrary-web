@@ -12,7 +12,22 @@ export const QUERIES = {
   song_books: "Song%20Books?select=song_id,book_id,song_number,page_number&order=id",
   resources: "v_song_resources?select=resource_id,song_id,source,resource_type,title,artist_name,channel_name,external_link,embed_url,embed_blocked,image_url,album_title,section,section_rank,type_rank,source_rank&order=resource_id",
   cards: "v_song_cards?select=id,book_label,book_color,has_playable,play_embed_url,primary_reference&order=id",
+  contributors: "Song%20Contributors?select=song_id,person_id,contribution_type&order=id",
+  people: "People?select=id,full_name,kind,biography,location,website&order=id",
+  albums: "Albums?select=id,title,album_type,year,description,label,spotify_url,cover_image_url,website&order=id",
+  song_albums: "v_song_albums?select=song_id,album_id,track_number,track_label,artist",
+  info: "v_info_entries?select=id,kind,sort_order,year_label,title,subtitle,body,url,url_label,status&order=kind,sort_order",
 };
+
+async function rpc(fn, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${fn}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
 
 async function fetchAll(path) {
   const rows = [];
@@ -38,4 +53,13 @@ if (process.argv.includes("--fixture")) {
     await writeFile(`${OUT}/${name}.json`, JSON.stringify(rows));
     console.log(`${name}: ${rows.length} rows`);
   }
+  // Lyrics: only songs cleared for display (copyright), one call each.
+  const cleared = await rpc("cm_lyrics_cleared_songs", {});
+  const lyrics = [];
+  for (const { song_id } of cleared) {
+    const l = await rpc("cm_song_lyrics", { p_song_id: String(song_id) });
+    if (l && l.steps && l.steps.length) lyrics.push({ song_id, steps: l.steps });
+  }
+  await writeFile(`${OUT}/lyrics.json`, JSON.stringify(lyrics));
+  console.log(`lyrics: ${lyrics.length} songs cleared for display`);
 }

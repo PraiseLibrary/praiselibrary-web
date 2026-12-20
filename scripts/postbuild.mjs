@@ -33,7 +33,8 @@ const pages = [];
 })(client);
 const order = (u) => (u === "/" ? 0 : u === "/songs" ? 1 : u === "/bible" ? 2 : u.startsWith("/books/") ? 3 : u.startsWith("/bible/") ? 4 : 5);
 pages.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
-const urls = pages.map((p) => (p === "/" ? "/" : `${p.replace(/\/$/, "")}/`));
+const PRIVATE = new Set(["/playlists"]); // pages that only make sense in a visitor's own browser
+const urls = pages.filter((p) => !PRIVATE.has(p)).map((p) => (p === "/" ? "/" : `${p.replace(/\/$/, "")}/`));
 writeFileSync(join(client, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(client, "robots.txt"), NOINDEX ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
@@ -56,4 +57,12 @@ ${books.map((b) => `- [${titles.get(b.id)}](${SITE}/books/${b.key}/)`).join("\n"
 `);
 // Old Bubble links use song ids (?view=detail&song=123); Home turns them into /song/<slug>/ with this map.
 writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(read("songs").map((x) => [x.id, x.slug]))));
+// Album and composer addresses are "<id>-<name>". If a name is corrected, old links 404; the 404 page
+// looks the id up here and moves the visitor to the current address.
+const ids = { albums: {}, composers: {} };
+for (const p of pages) {
+  const m = p.match(/^\/(albums|composers)\/((\d+)-[^/]*)$/);
+  if (m) ids[m[1]][m[3]] = m[2];
+}
+writeFileSync(join(client, "ids.json"), JSON.stringify(ids));
 console.log(`postbuild: ${urls.length} pages in sitemap (${SITE})${NOINDEX ? ", noindex preview" : ""}`);

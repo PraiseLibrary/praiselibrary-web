@@ -1,6 +1,7 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
-// Addresses match the old song site (songs.praiselibrary.com) so links and search results keep working.
+// Song, book and Bible addresses match the old song site (songs.praiselibrary.com) so links and
+// search results keep working. Albums and composers use "<id>-<name>" so a corrected name never breaks a link.
 export default [
   index("routes/home.tsx"),
   route("songs", "routes/songs.tsx"),
@@ -8,5 +9,12 @@ export default [
   route("books/:key", "routes/book.tsx"),
   route("bible", "routes/bible.tsx"),
   route("bible/:ref", "routes/bible-chapter.tsx"),
+  route("albums", "routes/albums.tsx"),
+  route("albums/:slug", "routes/album.tsx"),
+  route("composers", "routes/composers.tsx"),
+  route("composers/:slug", "routes/composer.tsx"),
+  route("playlists", "routes/playlists.tsx"),
+  route("about", "routes/about.tsx"),
+  route("privacy", "routes/privacy.tsx"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

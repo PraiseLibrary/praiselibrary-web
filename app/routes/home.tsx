@@ -7,6 +7,7 @@ import { CONTACT } from "../config";
 import { SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
 import { HomeLists, Readings, RecentlyViewed } from "../components/Live";
+import { SongForTheDay } from "../components/SongForTheDay";
 
 export function loader() {
   const { songs } = db();
@@ -16,7 +17,19 @@ export function loader() {
   const picks = books.flatMap((b) =>
     songs.filter((s) => s.books[0]?.bookKey === b.key && s.playUrl && s.refs.length).slice(0, 2).map(toCard),
   ).slice(0, 8);
-  return { count: songs.length, resources, books, picks };
+  // Song for the Day: chosen when the site is built each morning (Adelaide date), from playable songs
+  // with a Bible reference, in an order that changes daily. "Another song" steps through the rest.
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Adelaide" });
+  let seed = [...today].reduce((h, ch) => (Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0), 2166136261);
+  const rand = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 4294967296);
+  const pool = songs.filter((s) => s.playUrl && s.refs.length && s.books.length);
+  const daily: ReturnType<typeof toCard>[] = [];
+  const used = new Set<number>();
+  while (daily.length < Math.min(12, pool.length)) {
+    const s = pool[Math.floor(rand() * pool.length)];
+    if (!used.has(s.id)) { used.add(s.id); daily.push({ ...toCard(s), refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>); }
+  }
+  return { count: songs.length, resources, books, picks, daily };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -37,7 +50,7 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
 }
 
 export default function Home() {
-  const { count, resources, books, picks } = useLoaderData<typeof loader>();
+  const { count, resources, books, picks, daily } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const location = useLocation();
   const qa = faq(count, resources);
@@ -82,6 +95,8 @@ export default function Home() {
           Search title, first line, number (Green 141) or passage
         </button>
       </section>
+
+      {daily.length > 0 && <SongForTheDay songs={daily} />}
 
       <RecentlyViewed />
 

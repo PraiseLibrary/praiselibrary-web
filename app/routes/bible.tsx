@@ -6,7 +6,7 @@ import { Readings } from "../components/Live";
 
 export function loader() {
   const { chapters, byChapter } = db();
-  // Group chapters under their Bible book, in canon order as stored ("Psalm 23" -> "Psalm").
+  // Group chapters under their Bible book, in canon order ("Psalm 23" -> "Psalm").
   const groups = new Map<string, { chapter: string; slug: string; count: number }[]>();
   for (const c of chapters) {
     const book = c.replace(/\s+\d+$/, "");
