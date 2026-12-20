@@ -270,7 +270,6 @@ ul.plain li:last-child { border-bottom: 0; }
 
 /* All songs: toolbar, chips, layouts */
 .input.wide { width: 100%; margin: 4px 0 8px; }
-.layoutpick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; }
 .sortctl { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
 .sortctl .select { min-height: 40px; }
@@ -299,23 +298,6 @@ ul.plain li:last-child { border-bottom: 0; }
   .drawer-bg { align-items: flex-end; }
   .drawer { width: 100%; height: 86vh; border-radius: 16px 16px 0 0; box-shadow: 0 -20px 40px -20px rgba(0,0,0,.4); }
 }
-/* B: pill bar + popover */
-.fl-b { position: relative; }
-.pillbar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
-.pillbar .pill { white-space: nowrap; flex: none; }
-.pill.open { outline: 2px solid var(--gold); }
-.popover { position: absolute; z-index: 60; top: 48px; left: 0; width: min(360px, 100%); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 40px -18px rgba(0,0,0,.45); padding: 0 10px 10px; }
-.popover .drawer-head { padding: 8px 2px; }
-@media (max-width: 767px) { .popover { position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 16px 16px 0 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 9400; } }
-/* C: inline bar */
-.fbar { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; }
-.fbar-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.fbar-text .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fpanel { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 8px 12px; margin-top: -6px; background: var(--card); }
-.ftabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 6px 0; scrollbar-width: none; }
-.ftab { border: 0; background: none; padding: 8px 10px; font: 500 14px var(--font-body); color: var(--ink-3); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
-.ftab.on { color: var(--ink); border-bottom-color: var(--gold); }
-.fpanel-foot { text-align: right; margin: 8px 0 0; }
 /* Card view */
 .songlist.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .songlist.grid .songrow { flex-direction: column; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); position: relative; }
@@ -366,8 +348,6 @@ ul.plain li:last-child { border-bottom: 0; }
 .toolbar { flex-wrap: nowrap; }
 .sortctl { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 .sortctl .select { min-width: 0; flex: 0 1 170px; }
-.pillbar .sortctl { flex: none; margin-left: 6px; }
-.pillbar .sortctl .select { flex: none; width: auto; }
 .btn.sq { color: var(--ink-2); }
 .btn { white-space: nowrap; }
 @media (max-width: 420px) { .resrow .iconbtn { width: 40px; height: 40px; } .resrow { gap: 8px; } }

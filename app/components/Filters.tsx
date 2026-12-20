@@ -111,8 +111,8 @@ function useEscape(on: boolean, close: () => void) {
   }, [on, close]);
 }
 
-// ---------- Layout A: slide-in panel ----------
-export function LayoutA({ f, opts, books, count, set }: Props) {
+// ---------- Filter panel: slides in from the right on desktop, up from the bottom on phones ----------
+export function FilterPanel({ f, opts, books, count, set }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useEscape(open, close);
@@ -150,71 +150,6 @@ export function LayoutA({ f, opts, books, count, set }: Props) {
     </div>
   );
 }
-
-// ---------- Layout B: pill bar with a small checklist per pill ----------
-export function LayoutB({ f, opts, books, count, set }: Props) {
-  const [open, setOpen] = useState<MultiKey | null>(null);
-  const close = () => setOpen(null);
-  useEscape(!!open, close);
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const click = (e: MouseEvent) => { if (!bar.current?.contains(e.target as Node)) close(); };
-    document.addEventListener("mousedown", click);
-    return () => document.removeEventListener("mousedown", click);
-  }, [open]);
-  return (
-    <div className="fl-b" ref={bar}>
-      <div className="pillbar" role="toolbar" aria-label="Filters">
-        {(["book", "theme", "bible", "ch", "type"] as MultiKey[]).map((k) => (
-          <button key={k} type="button" className={`pill ${f[k].length ? "on" : ""} ${open === k ? "open" : ""}`} aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>
-            {TITLES[k]}{f[k].length ? ` · ${f[k].length}` : ""} ▾
-          </button>
-        ))}
-        <button type="button" className={`pill ${f.play ? "on" : ""}`} aria-pressed={f.play} onClick={() => set({ ...f, play: !f.play })}>Playable</button>
-        <SortControl f={f} set={set} />
-      </div>
-      {open && (
-        <div className="popover" role="dialog" aria-label={TITLES[open]}>
-          <div className="drawer-head"><strong>{TITLES[open]}</strong><button type="button" className="btn ghost" onClick={close}>Done · {count}</button></div>
-          <Section k={open} f={f} opts={opts} set={set} />
-        </div>
-      )}
-      <ActiveChips f={f} books={books} set={set} />
-    </div>
-  );
-}
-
-// ---------- Layout C: one bar that opens in place ----------
-export function LayoutC({ f, opts, books, count, set }: Props) {
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<MultiKey>("book");
-  return (
-    <div className="fl-c">
-      <button type="button" className="fbar" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <FilterIcon />
-        <span className="fbar-text"><strong>Filter &amp; sort</strong><span className="muted small">{summary(f, books)} · {SORTS.find((s) => s.key === f.sort)?.label} {f.dir === "asc" ? "↑" : "↓"}</span></span>
-        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div className="fpanel">
-          <div className="toolbar"><SortControl f={f} set={set} /><PlayToggle f={f} set={set} /></div>
-          <div className="ftabs" role="tablist">
-            {(["book", "theme", "bible", "ch", "type"] as MultiKey[]).map((k) => (
-              <button key={k} role="tab" aria-selected={tab === k} type="button" className={`ftab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>
-                {TITLES[k]}{f[k].length ? ` · ${f[k].length}` : ""}
-              </button>
-            ))}
-          </div>
-          <div className="fpanel-body"><Section k={tab} f={f} opts={opts} set={set} /></div>
-          <p className="fpanel-foot"><button type="button" className="btn primary" onClick={() => setOpen(false)}>Show {count} song{count === 1 ? "" : "s"}</button></p>
-        </div>
-      )}
-      {!open && <ActiveChips f={f} books={books} set={set} />}
-    </div>
-  );
-}
-
 function FilterIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>;
 }

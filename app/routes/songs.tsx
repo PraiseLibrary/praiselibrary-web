@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { db, shelf, toCard } from "../data/db.server";
 import { seo } from "../lib/seo";
 import { CANON, TYPE_LABEL, bibleBookOf, chapterOf, chapterOrder } from "../lib/format";
 import { applyFilters, readFilters, writeFilters, type FilterState, type Row } from "../lib/filters";
 import { useHydrated } from "../lib/hydrated";
-import { NOINDEX } from "../site";
 import { SongRow } from "../components/SongRow";
-import { LayoutA, LayoutB, LayoutC, type Opt } from "../components/Filters";
+import { FilterPanel, type Opt } from "../components/Filters";
 
 export function loader() {
   const { songs } = db();
@@ -60,7 +59,6 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 const PAGE = 120;
-type Layout = "a" | "b" | "c";
 
 export default function Songs() {
   const { rows, opts, books } = useLoaderData<typeof loader>();
@@ -73,35 +71,13 @@ export default function Songs() {
   const set = (next: FilterState) => { setParams(writeFilters(next, urlParams), { replace: true, preventScrollReset: true }); setShown(PAGE); };
   const list = useMemo(() => applyFilters(rows, f), [rows, params.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Preview only: try the three filter layouts (?layout=a|b|c, remembered in this browser).
-  const [layout, setLayout] = useState<Layout>("a");
-  useEffect(() => {
-    const fromUrl = urlParams.get("layout") as Layout | null;
-    let saved: Layout | null = null;
-    try { saved = localStorage.getItem("pl_filter_layout") as Layout | null; } catch {}
-    const l = fromUrl && "abc".includes(fromUrl) ? fromUrl : saved && "abc".includes(saved) ? saved : "a";
-    setLayout(l);
-    try { localStorage.setItem("pl_filter_layout", l); } catch {}
-  }, [urlParams]);
-  const pickLayout = (l: Layout) => { const p = new URLSearchParams(urlParams); p.set("layout", l); setParams(p, { replace: true, preventScrollReset: true }); };
-
   const props = { f, opts, books, count: list.length, set };
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Praise Library</Link> › <span aria-current="page">All songs</span></nav>
       <h1>All songs</h1>
-      {NOINDEX && hydrated && (
-        <p className="layoutpick small" role="group" aria-label="Preview: filter layout">
-          Preview, filter layout:{" "}
-          {(["a", "b", "c"] as Layout[]).map((l) => (
-            <button key={l} type="button" className={`pill ${layout === l ? "on" : ""}`} onClick={() => pickLayout(l)}>
-              {l === "a" ? "A · Slide-in panel" : l === "b" ? "B · Pill bar" : "C · Inline bar"}
-            </button>
-          ))}
-        </p>
-      )}
       <input className="input wide" type="search" placeholder="Filter by title, first line or composer" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} aria-label="Filter songs by text" />
-      {layout === "a" ? <LayoutA {...props} /> : layout === "b" ? <LayoutB {...props} /> : <LayoutC {...props} />}
+      <FilterPanel {...props} />
       <p className="muted small" role="status">{list.length} song{list.length === 1 ? "" : "s"}</p>
       <ul className={`songlist ${f.view === "grid" ? "grid" : ""}`}>
         {list.slice(0, shown).map((c) => <SongRow key={c.id} s={c} />)}

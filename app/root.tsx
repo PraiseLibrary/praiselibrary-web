@@ -187,7 +187,7 @@ function Footer() {
       <p>
         <Link to="/songs">All songs</Link> · <Link to="/bible">By Bible chapter</Link> · <Link to="/albums">Albums</Link> ·{" "}
         <Link to="/composers">Composers</Link> · <Link to="/playlists">Playlists</Link> · <Link to="/about">About</Link> ·{" "}
-        <Link to="/privacy">Privacy</Link> · <Link to="/donate">Donate</Link>
+        <Link to="/privacy">Privacy</Link>
       </p>
       <p>
         Suggest a song or report a problem: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>

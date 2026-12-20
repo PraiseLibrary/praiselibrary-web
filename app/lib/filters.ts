@@ -28,7 +28,7 @@ export function readFilters(p: URLSearchParams): FilterState {
   };
 }
 
-export function writeFilters(f: FilterState, keep?: URLSearchParams): URLSearchParams {
+export function writeFilters(f: FilterState, _keep?: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams();
   for (const k of MULTI) if (f[k].length) p.set(k, f[k].join(","));
   if (f.play) p.set("play", "1");
@@ -36,8 +36,6 @@ export function writeFilters(f: FilterState, keep?: URLSearchParams): URLSearchP
   if (f.sort !== "title") p.set("sort", f.sort);
   if (f.dir === "desc") p.set("dir", "desc");
   if (f.view === "grid") p.set("view", "grid");
-  const layout = keep?.get("layout");
-  if (layout) p.set("layout", layout);
   return p;
 }
 

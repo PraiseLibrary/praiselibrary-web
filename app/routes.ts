@@ -16,6 +16,7 @@ export default [
   route("playlists", "routes/playlists.tsx"),
   route("about", "routes/about.tsx"),
   route("privacy", "routes/privacy.tsx"),
-  route("donate", "routes/donate.tsx"),
+  // Donate is hidden until online giving opens (action 35). Uncomment, and add "/donate" back to allPaths and the footer.
+  // route("donate", "routes/donate.tsx"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

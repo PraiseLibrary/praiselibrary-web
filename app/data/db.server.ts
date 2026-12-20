@@ -196,6 +196,6 @@ export const fullName = (s: Song) => (isGreenHymn(s) ? `${s.title} – ${cleanLi
 export function allPaths() {
   const { songs, chapters } = db();
   const { persons, albums } = db();
-  return ["/", "/songs", "/bible", "/about", "/privacy", "/donate", "/playlists", "/albums", "/composers",
+  return ["/", "/songs", "/bible", "/about", "/privacy", "/playlists", "/albums", "/composers",
     ...albums.map((a) => `/albums/${a.slug}`), ...persons.map((p) => `/composers/${p.slug}`), ...shelf().map((b) => `/books/${b.key}`), ...chapters.map((c) => `/bible/${refSlug(c)}`), ...songs.map((s) => `/song/${s.slug}`)];
 }
