@@ -4,13 +4,13 @@
 // - Home, All songs, By Bible and every book list are saved when the app is installed or first opened,
 //   so a hymn can be found by number at a meeting with no signal. Song pages are saved once visited.
 // Audio and video still need a connection (they stream from their own sites).
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `pl-static-${VERSION}`;
 const PAGES = `pl-pages-${VERSION}`;
 const scope = new URL(self.registration.scope).pathname; // "/" or "/praiselibrary-web/"
 const PRECACHE = ["", "songs", "bible", "books/orange", "books/blue", "books/purple", "books/green", "books/blue-hymn-book"]
   .flatMap((p) => [scope + (p ? `${p}/` : ""), scope + (p ? `${p}.data` : "_.data")])
-  .concat([scope + "song-ids.json", scope + "manifest.webmanifest", scope + "icon-192.png"]);
+  .concat([scope + "song-ids.json", scope + "search-index.json", scope + "manifest.webmanifest", scope + "icon-192.png"]);
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(PAGES).then((c) => Promise.all(PRECACHE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

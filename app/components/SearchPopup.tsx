@@ -2,48 +2,57 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { rpc } from "../lib/supabase";
 import { cleanLine } from "../lib/format";
+import { loadIndex, searchLocal, type Hit, type Index } from "../lib/localSearch";
 import { Art } from "./SongRow";
 import { CONTACT } from "../config";
 
-type Hit = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; match_kind: string | null };
-type Coll = { kind: string; coll_key: string; title: string; subtitle: string | null; song_count: number };
+type Book = { key: string; title: string; short: string };
 
-/** Live search, using the same Supabase function as the Bubble site (book numbers, typos, passages). */
+/**
+ * Search: results come first from the index saved on the phone (instant, works with no signal),
+ * then from the database search the Bubble site uses (spelling mistakes, synonyms such as "memorial"),
+ * which replaces them when it answers. If the database is slow or unreachable, the phone's results stay.
+ */
 export function SearchPopup({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[] | null>(null);
-  const [colls, setColls] = useState<Coll[]>([]);
-  const [error, setError] = useState(false);
+  const [index, setIndex] = useState<Index | null>(null);
+  const [server, setServer] = useState<{ q: string; hits: Hit[] } | null>(null);
+  const [pending, setPending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     input.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    loadIndex().then(setIndex);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", onKey);
     document.body.classList.add("noscroll");
     return () => { document.removeEventListener("keydown", onKey); document.body.classList.remove("noscroll"); };
-  }, [onClose]);
+  }, []);
 
+  const term = q.trim();
   useEffect(() => {
-    const term = q.trim();
-    if (!term) { setHits(null); setColls([]); return; }
+    if (!term) { setServer(null); setPending(false); return; }
     const ac = new AbortController();
+    setPending(true);
     const t = setTimeout(async () => {
       try {
-        const [songs, books] = await Promise.all([
-          rpc<Hit[]>("cm_search_songs_v3", { p_q: term, p_limit: "30" }, ac.signal),
-          rpc<Coll[]>("cm_search_collections", { p_q: term, p_limit: "4" }, ac.signal).catch(() => [] as Coll[]),
-        ]);
-        setHits(songs); setColls(books.filter((c) => c.kind === "book")); setError(false);
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") setError(true);
-      }
-    }, 180);
+        const hits = await rpc<Hit[]>("cm_search_songs_v3", { p_q: term, p_limit: "30" }, ac.signal);
+        setServer({ q: term, hits });
+      } catch { /* keep the phone's results */ }
+      if (!ac.signal.aborted) setPending(false);
+    }, 300);
     return () => { clearTimeout(t); ac.abort(); };
-  }, [q]);
+  }, [term]);
 
-  const main = (hits || []).filter((h) => !String(h.match_kind || "").startsWith("lyric"));
-  const other = (hits || []).filter((h) => String(h.match_kind || "").startsWith("lyric"));
+  const local = index && term ? searchLocal(index, term) : { hits: [] as Hit[], books: [] as Book[] };
+  // Prefer the database's answer for this exact text once it has one, unless it found nothing the phone did.
+  const useServer = server && server.q === term && (server.hits.length > 0 || local.hits.length === 0);
+  const hits = useServer ? server!.hits : local.hits;
+  const main = hits.filter((h) => !String(h.match_kind || "").startsWith("lyric"));
+  const other = hits.filter((h) => String(h.match_kind || "").startsWith("lyric"));
+  const nothing = term && hits.length === 0 && local.books.length === 0 && !pending && (index || server);
 
   return (
     <div className="pop-bg" onClick={onClose}>
@@ -61,28 +70,27 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
           />
           <button type="button" className="btn ghost" onClick={onClose}>Close</button>
         </div>
-        {!q.trim() && <p className="muted small hint">Try a number (Green 141 or G141), a passage (Psalm 23) or a first line.</p>}
-        {error && <p className="muted">Search isn't responding. Check your connection and try again.</p>}
-        {colls.length > 0 && (
+        {!term && <p className="muted small hint">Try a number (Green 141 or G141), a passage (Psalm 23) or a first line.</p>}
+        {term && !index && !server && <p className="muted small hint">Searching…</p>}
+        {local.books.length > 0 && (
           <ul className="list">
-            {colls.map((c) => (
-              <li key={c.coll_key}>
-                <Link to={`/books/${c.coll_key}`} onClick={onClose} className="hit">
-                  <span className="hit-title">{c.title}</span>
-                  <span className="muted small">Book · {c.song_count} songs</span>
+            {local.books.map((b) => (
+              <li key={b.key}>
+                <Link to={`/books/${b.key}`} onClick={onClose} className="hit">
+                  <span className="hit-text"><span className="hit-title">{b.title}</span><span className="muted small">Book</span></span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        {hits && (
-          <ul className="list">
+        {hits.length > 0 && (
+          <ul className="list" aria-live="polite">
             {main.map((h) => <HitRow key={h.id} h={h} onClose={onClose} />)}
             {other.length > 0 && <li className="divider">Other matches</li>}
             {other.map((h) => <HitRow key={h.id} h={h} onClose={onClose} />)}
           </ul>
         )}
-        {hits && hits.length === 0 && (
+        {nothing && (
           <p className="muted">
             No songs match. Try fewer words, or <Link to="/songs" onClick={onClose}>browse all songs</Link>. Something missing?{" "}
             <a href={`mailto:${CONTACT}?subject=Missing%20song`}>Tell us</a>.

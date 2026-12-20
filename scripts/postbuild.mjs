@@ -57,6 +57,30 @@ ${books.map((b) => `- [${titles.get(b.id)}](${SITE}/books/${b.key}/)`).join("\n"
 `);
 // Old Bubble links use song ids (?view=detail&song=123); Home turns them into /song/<slug>/ with this map.
 writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(read("songs").map((x) => [x.id, x.slug]))));
+// Search index for the phone: lets search answer instantly and with no signal. The database search
+// (typos, synonyms) improves on it when it answers. Short keys keep it small (about 60 KB compressed).
+{
+  const songsRaw = read("songs"), cards = new Map(read("cards").map((c) => [c.id, c]));
+  const bookRows = read("books"), home = new Map(read("books_home").map((h) => [h.id, h]));
+  const bookName = new Map(bookRows.map((b) => [b.id, { key: home.get(b.id)?.key, title: b.title, short: b.short_name || b.title }]));
+  const entries = new Map();
+  for (const sb of read("song_books")) {
+    const b = bookName.get(sb.book_id);
+    if (!b) continue;
+    if (!entries.has(sb.song_id)) entries.set(sb.song_id, []);
+    entries.get(sb.song_id).push(`${b.key}:${sb.song_number ?? ""}`);
+  }
+  const art = new Map();
+  for (const r of read("resources")) if (r.image_url && !art.has(r.song_id) && r.section === "Listen") art.set(r.song_id, r.image_url);
+  const index = songsRaw.map((x) => {
+    const c = cards.get(x.id) || {};
+    return { i: x.id, s: x.slug, t: x.title, f: x.first_line || "", l: c.book_label || "", k: c.book_color || "", a: art.get(x.id) || "",
+      p: c.play_embed_url || "", n: x.composers || "", r: x.bible_references || "", h: x.themes || "", b: entries.get(x.id) || [] };
+  });
+  const books = bookRows.map((b) => ({ key: home.get(b.id)?.key, title: b.title, short: b.short_name || b.title }));
+  writeFileSync(join(client, "search-index.json"), JSON.stringify({ books, songs: index }));
+}
+
 // Album and composer addresses are "<id>-<name>". If a name is corrected, old links 404; the 404 page
 // looks the id up here and moves the visitor to the current address.
 const ids = { albums: {}, composers: {} };
