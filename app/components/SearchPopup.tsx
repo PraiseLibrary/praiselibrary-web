@@ -19,6 +19,8 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
   const [server, setServer] = useState<{ q: string; hits: Hit[] } | null>(null);
   const [pending, setPending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  // Result links use `replace`: the song page takes the place of the ?search=1 step, so the popup closes
+  // and Back returns to the page searched from. (Calling onClose here ran navigate(-1), which undid the link.)
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -76,7 +78,7 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
           <ul className="list">
             {local.books.map((b) => (
               <li key={b.key}>
-                <Link to={`/books/${b.key}`} onClick={onClose} className="hit">
+                <Link to={`/books/${b.key}`} replace className="hit">
                   <span className="hit-text"><span className="hit-title">{b.title}</span><span className="muted small">Book</span></span>
                 </Link>
               </li>
@@ -92,7 +94,7 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
         )}
         {nothing && (
           <p className="muted">
-            No songs match. Try fewer words, or <Link to="/songs" onClick={onClose}>browse all songs</Link>. Something missing?{" "}
+            No songs match. Try fewer words, or <Link to="/songs" replace>browse all songs</Link>. Something missing?{" "}
             <a href={`mailto:${CONTACT}?subject=Missing%20song`}>Tell us</a>.
           </p>
         )}
@@ -105,7 +107,7 @@ function HitRow({ h, onClose }: { h: Hit; onClose: () => void }) {
   const line = cleanLine(h.first_line);
   return (
     <li>
-      <Link to={`/song/${h.slug}`} onClick={onClose} className="hit">
+      <Link to={`/song/${h.slug}`} replace className="hit">
         <Art src={h.image_url} color={h.book_color} size={40} />
         <span className="hit-text">
           <span className="hit-title">{h.title}</span>

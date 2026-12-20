@@ -22,6 +22,23 @@ if (base && existsSync(join(client, base))) {
   rmSync(join(client, base), { recursive: true, force: true });
 }
 
+// 1b. Data files for addresses that end in "/". React Router asks for "<page>/_.data" when the address has a
+//     trailing slash (every page opened directly or from Google, and links like /songs/?theme=), but
+//     pre-rendering only writes "<page>.data". Without a copy, Back to such a page shows "not found".
+let dataCopies = 0;
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { if (name !== "assets") walk(p); continue; }
+    if (!name.endsWith(".data") || name === "_.data") continue;
+    const folder = join(dir, name.slice(0, -5));
+    if (existsSync(join(folder, "index.html")) && !existsSync(join(folder, "_.data"))) {
+      cpSync(p, join(folder, "_.data")); dataCopies++;
+    }
+  }
+})(client);
+console.log(`postbuild: ${dataCopies} trailing-slash data files`);
+
 // 2. Sitemap from the built pages
 const pages = [];
 (function walk(dir) {
