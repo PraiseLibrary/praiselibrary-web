@@ -116,7 +116,8 @@ export default function App() {
           <nav className="topnav" aria-label="Main">
             <NavLink to="/songs">Songs</NavLink>
             <NavLink to="/bible">By Bible</NavLink>
-            <NavLink to="/playlists" className="hide-xs">Playlists</NavLink>
+            <NavLink to="/playlists">Playlists</NavLink>
+            <NavLink to="/about">About</NavLink>
           </nav>
           <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -128,8 +129,30 @@ export default function App() {
         <Outlet />
       </main>
       <Footer />
+      <TabBar />
       {searchOpen && <SearchPopup onClose={closeSearch} />}
     </>
+  );
+}
+
+/** Phone tab bar (as on the Bubble site): always in reach of a thumb. Hidden on wider screens. */
+function TabBar() {
+  const tabs: [string, string, React.ReactNode][] = [
+    ["/", "Home", <path key="h" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />],
+    ["/songs", "Songs", <path key="s" d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" />],
+    ["/bible", "By Bible", <path key="b" d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" />],
+    ["/playlists", "Playlists", <path key="p" d="M4 6h12M4 12h12M4 18h8M18 14v6l4-3z" />],
+    ["/about", "About", <path key="a" d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 16v-5M12 8h.01" />],
+  ];
+  return (
+    <nav className="tabbar" aria-label="Sections">
+      {tabs.map(([to, label, icon]) => (
+        <NavLink key={to} to={to} end={to === "/"} className="tab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 

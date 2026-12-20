@@ -116,43 +116,6 @@ export default function SongPage() {
 
       {s.description && <p>{s.description}</p>}
 
-      {sections.length > 0 ? (
-        sections.map((sec) => (
-          <section key={sec} className="res">
-            <h2 className="label">{sec === "Listen" ? "Listen & resources" : sec}</h2>
-            <ul>
-              {s.resources.filter((r) => r.section === sec).map((r) => (
-                <li key={r.id} className="resrow">
-                  <Art src={r.image} color={s.color} size={44} />
-                  <span className="restext">
-                    <span className="restitle">{r.title}</span>
-                    <span className="muted small">
-                      {[r.source, r.type, r.artist, r.album ? `album “${r.album}”` : null].filter(Boolean).join(" · ")}
-                      {r.blocked && " · plays on its own site"}
-                    </span>
-                  </span>
-                  {r.embed && (
-                    <button type="button" className="iconbtn" aria-label={`Play ${r.source} ${r.type}`} onClick={() => play(r)}>
-                      <PlayIcon />
-                    </button>
-                  )}
-                  {r.embed && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
-                  <a href={r.link} target="_blank" rel="noopener" className="iconbtn ghost" aria-label={`Open on ${r.source}`} onClick={() => trackClick(s.id, r.id)}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      ) : (
-        <p className="muted">No recordings linked yet. Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
-      )}
-
-      {s.lyrics && <Lyrics steps={s.lyrics} copyright={s.copyright} />}
-
-      <BiblePanel refs={s.refs} />
-
       <section className="card details">
         <h2 className="label">Details</h2>
         <dl>
@@ -199,6 +162,46 @@ export default function SongPage() {
           {s.themes.length > 0 && (<><dt>Themes</dt><dd>{s.themes.join(", ")}</dd></>)}
         </dl>
       </section>
+
+      <BiblePanel refs={s.refs} />
+
+      {sections.length > 0 ? (
+        sections.map((sec) => (
+          <section key={sec} className="res">
+            <h2 className="label">{sec === "Listen" ? "Listen & resources" : sec}</h2>
+            <ul>
+              {s.resources.filter((r) => r.section === sec).map((r) => (
+                <li key={r.id} className="resrow">
+                  <Art src={r.image} color={s.color} size={44} />
+                  <span className="restext">
+                    <span className="restitle">{r.title}</span>
+                    <span className="muted small">
+                      {[r.source, r.type, r.artist, r.album ? `album “${r.album}”` : null].filter(Boolean).join(" · ")}
+                      {r.blocked && " · plays on its own site"}
+                    </span>
+                  </span>
+                  {r.embed && (
+                    <button type="button" className="iconbtn" aria-label={`Play ${r.source} ${r.type}`} onClick={() => play(r)}>
+                      <PlayIcon />
+                    </button>
+                  )}
+                  {r.embed && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
+                  <a href={r.link} target="_blank" rel="noopener" className="iconbtn ghost" aria-label={`Open on ${r.source}`} onClick={() => trackClick(s.id, r.id)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      ) : (
+        <p className="muted">No recordings linked yet. Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
+      )}
+
+      {s.lyrics && <Lyrics steps={s.lyrics} copyright={s.copyright} />}
+
+
+
 
       {around && (around.prev || around.next) && (
         <nav className="around" aria-label={`Next and previous in the ${around.book} book`}>

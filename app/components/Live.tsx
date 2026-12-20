@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { rpc } from "../lib/supabase";
 import { refSlug } from "../lib/format";
+import { loadIndex } from "../lib/localSearch";
 import { SongRow } from "./SongRow";
 import type { Card } from "../data/types";
 
@@ -24,7 +25,8 @@ export function HomeLists() {
   );
 }
 
-/** Today's Bible readings (Bible Companion plan) with links to songs on those chapters. */
+/** Today's Bible readings (Bible Companion plan). Each reading with songs opens to list them,
+ *  using the search index saved on the phone (no extra database call, works offline). */
 export function Readings({ chapters }: { chapters?: string[] }) {
   const [rows, setRows] = useState<{ reading_no: number; label: string; song_count: number; date_label: string }[] | null>(null);
   useEffect(() => {
@@ -41,15 +43,43 @@ export function Readings({ chapters }: { chapters?: string[] }) {
         {rows.map((r) => (
           <li key={r.reading_no}>
             {r.song_count > 0 && (!have || have.has(r.label)) ? (
-              <Link to={`/bible/${refSlug(r.label)}`}>{r.label}</Link>
+              <ReadingSongs label={r.label} count={r.song_count} />
             ) : (
-              <span>{r.label}</span>
-            )}{" "}
-            <span className="muted small">· {r.song_count ? `${r.song_count} song${r.song_count > 1 ? "s" : ""}` : "no songs yet"}</span>
+              <span>{r.label} <span className="muted small">· no songs yet</span></span>
+            )}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+function ReadingSongs({ label, count }: { label: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  const [songs, setSongs] = useState<Card[] | null>(null);
+  useEffect(() => {
+    if (!open || songs) return;
+    loadIndex().then((idx) => {
+      if (!idx) return setSongs([]);
+      setSongs(idx.songs
+        .filter((e) => e.r.split(",").some((x) => x.trim().replace(/:.*$/, "") === label))
+        .map((e) => ({ id: e.i, slug: e.s, title: e.t, firstLine: e.f || null, label: e.l || null, color: e.k || null, image: e.a || null, playUrl: e.p || null, composers: e.n })));
+    });
+  }, [open, songs, label]);
+  return (
+    <div className="reading">
+      <button type="button" className="reading-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <strong>{label}</strong> <span className="muted small">· {count} song{count > 1 ? "s" : ""}</span> <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        songs === null ? <p className="muted small">Loading…</p> : (
+          <>
+            <ul className="songlist">{songs.map((c) => <SongRow key={c.id} s={c} />)}</ul>
+            <p className="small"><Link to={`/bible/${refSlug(label)}`}>All songs on {label} →</Link></p>
+          </>
+        )
+      )}
+    </div>
   );
 }
 
