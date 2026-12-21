@@ -1,0 +1,34 @@
+# Praise Library: Home page text
+#
+# To change the wording: edit the words AFTER each colon, then press "Commit changes".
+# The site republishes itself in about 2 minutes.
+#  - Keep the label before each colon exactly as it is (the site looks for it).
+#  - Leave the words after a colon empty to hide that piece of text.
+#  - {songs}, {composers} and {references} are replaced with the live counts.
+#  - Lines starting with # are notes and are ignored.
+
+Stats line: {songs} songs · {composers} composers · {references} Bible references
+Headline: Search for the next song.
+Subheading: Across the Green Hymn Book and the Worship Books, by title, first line, number, composer or the Bible passage it draws from.
+Search placeholder: Search title, first line, number (Green 141), composer or passage
+Search examples: Green 141, Psalm 23, Abide with me, Lord's Prayer
+Search examples label: Try
+
+Verse: Let the word of Christ dwell in you richly … singing with grace in your hearts to the Lord.
+Verse reference: Colossians 3:16
+
+Song for the day title: Song for the day
+Play button: Play
+Another song button: Another song
+Open song button: Open song
+
+Books title: Worship books
+Books link: All {songs} songs
+
+Recently added title: Recently added
+Recently added link: See all additions
+
+Popular title: Popular
+Popular link: See all songs
+
+Questions title: Questions

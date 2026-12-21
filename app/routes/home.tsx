@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { db, shelf, toCard } from "../data/db.server";
-import { refSlug } from "../lib/format";
+import { homeText } from "../lib/homeText.server";
 import { NOINDEX } from "../site";
 import { useHydrated } from "../lib/hydrated";
-import { DesignA, DesignB, DesignC, DesignD, type HomeData } from "../components/HomeDesigns";
+import { Layout1, Layout2, Layout3, Layout4, type HomeData } from "../components/HomeDesigns";
 import { useState } from "react";
 import { seo } from "../lib/seo";
 import { SITE_URL } from "../site";
@@ -27,11 +27,16 @@ export function loader() {
     const s = pool[Math.floor(rand() * pool.length)];
     if (!used.has(s.id)) { used.add(s.id); daily.push({ ...toCard(s), refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>); }
   }
-  // Newest songs that can play here, for "Just added" when the database can't be reached.
-  const newest = [...songs].filter((s) => s.playUrl).sort((a, b) => b.id - a.id).slice(0, 10).map(toCard);
-  const { featured: feat, byChapter, chapters } = db();
-  const featured = feat.map((f) => ({ reference: f.reference, quote: f.quote, count: byChapter.get(f.reference)?.length ?? f.count, slug: byChapter.has(f.reference) ? refSlug(f.reference) : null }));
-  return { count: songs.length, resources, books, daily, newest, featured, chapters: chapters.length };
+  // Newest songs, for "Recently added" when the database can't be reached.
+  const newest = [...songs].sort((a, b) => b.id - a.id).slice(0, 12).map(toCard);
+  // Wording from content/home.txt (Josh edits it in GitHub), with the live counts filled in.
+  const counts = {
+    songs: songs.length,
+    composers: new Set(songs.flatMap((s) => s.composers)).size,
+    references: new Set(songs.flatMap((s) => s.refs)).size,
+    resources,
+  };
+  return { count: songs.length, resources, books, daily, newest, text: homeText(counts) };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -51,7 +56,8 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
   });
 }
 
-type Design = "a" | "b" | "c" | "d";
+type Design = "1" | "2" | "3" | "4";
+const EDIT_TEXT = "https://github.com/PraiseLibrary/praiselibrary-web/edit/main/content/home.txt";
 
 export default function Home() {
   const data = useLoaderData<typeof loader>();
@@ -59,14 +65,14 @@ export default function Home() {
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const location = useLocation();
-  const [design, setDesign] = useState<Design>("a");
-  // Preview only: try the four designs with ?home=a|b|c|d (remembered on this device).
+  const [design, setDesign] = useState<Design>("1");
+  // Preview only: try the four layouts with ?home=1|2|3|4 (remembered on this device).
   useEffect(() => {
     if (!NOINDEX) return;
     const q = new URLSearchParams(location.search).get("home");
     let v = q;
-    try { if (q) localStorage.setItem("pl_home_design", q); else v = localStorage.getItem("pl_home_design"); } catch { /* */ }
-    if (v && "abcd".includes(v) && v.length === 1) setDesign(v as Design);
+    try { if (q) localStorage.setItem("pl_home_layout", q); else v = localStorage.getItem("pl_home_layout"); } catch { /* */ }
+    if (v && "1234".includes(v) && v.length === 1) setDesign(v as Design);
   }, [location.search]);
   const qa = faq(count, resources);
 
@@ -95,14 +101,24 @@ export default function Home() {
         ]}
       />
       {NOINDEX && hydrated && (
-        <div className="homepick" role="group" aria-label="Preview: home page design">
-          <span>Home design</span>
-          {(["a", "b", "c", "d"] as Design[]).map((k) => (
-            <button key={k} type="button" aria-pressed={design === k} onClick={() => { setDesign(k); try { localStorage.setItem("pl_home_design", k); } catch { /* */ } }}>{k.toUpperCase()}</button>
+        <div className="homepick" role="group" aria-label="Preview: home page layout">
+          <span>Layout</span>
+          {(["1", "2", "3", "4"] as Design[]).map((k) => (
+            <button key={k} type="button" aria-pressed={design === k} onClick={() => { setDesign(k); try { localStorage.setItem("pl_home_layout", k); } catch { /* */ } }}>{k}</button>
           ))}
+          <a className="homepick-edit" href={EDIT_TEXT} target="_blank" rel="noopener">Edit Home text</a>
         </div>
       )}
-      {design === "a" ? <DesignA d={data as HomeData} qa={qa} /> : design === "b" ? <DesignB d={data as HomeData} qa={qa} /> : design === "c" ? <DesignC d={data as HomeData} qa={qa} /> : <DesignD d={data as HomeData} qa={qa} />}
+      {(() => {
+        const d = data as HomeData;
+        const faqBlock = (
+          <section className="faq quiet">
+            {d.text["Questions title"] && <h2>{d.text["Questions title"]}</h2>}
+            {qa.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+          </section>
+        );
+        return design === "1" ? <Layout1 d={d} faq={faqBlock} /> : design === "2" ? <Layout2 d={d} faq={faqBlock} /> : design === "3" ? <Layout3 d={d} faq={faqBlock} /> : <Layout4 d={d} faq={faqBlock} />;
+      })()}
     </>
   );
 }

@@ -1,55 +1,112 @@
-// Four Home page designs for Josh to choose from (preview only: ?home=a|b|c|d). Once one is chosen,
-// the others and the switcher are deleted.
-import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+// Home page layouts for Josh to choose from (preview only: ?home=1|2|3|4). Every layout keeps the same
+// order: big search, Song for the day, worship books, Recently added, Popular. All wording comes from
+// content/home.txt (see app/lib/homeText.server.ts), so Josh can edit it in GitHub.
+// Once a layout is chosen, the others and the switcher are deleted.
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import type { Card } from "../data/types";
-import { cleanLine, refSlug } from "../lib/format";
-import { useHydrated } from "../lib/hydrated";
-import { loadIndex, type Index } from "../lib/localSearch";
-import { songsForReading, useReadings, ymd, chaptersOf } from "../lib/readings";
+import { cleanLine } from "../lib/format";
+import { useSongSearch } from "../lib/useSongSearch";
 import { useHomeRows } from "./Live";
 import { Cover, play, RowHead, splitLabel, TileRow } from "./Cover";
 import { PlayIcon, SongRow } from "./SongRow";
+import { SearchResults } from "./SearchPopup";
 
 export type HomeBook = { key: string; title: string; short: string; spine: string; spineInk: string; count: number; year: number | null };
 export type HomeData = {
   count: number;
-  resources: number;
-  chapters: number;
   books: HomeBook[];
   daily: (Card & { refs?: string })[];
   newest: Card[];
-  featured: { reference: string; quote: string | null; count: number; slug: string | null }[];
+  text: Record<string, string>;
 };
+type T = Record<string, string>;
 
-// ---------- shared pieces ----------
+// ---------- Search ----------
 
-function useRecent() {
-  const [list, setList] = useState<Card[]>([]);
-  useEffect(() => { try { const v = JSON.parse(localStorage.getItem("pl_recent_v1") || "[]"); if (Array.isArray(v)) setList(v.filter((x) => x && x.slug)); } catch { /* storage blocked */ } }, []);
-  return list;
+function SearchIcon() {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
 }
 
-function useOpenSearch() {
+/** The big search bar. Results appear right underneath as you type; Enter opens the top result. */
+function HeroSearch({ t, sticky }: { t: T; sticky?: boolean }) {
+  const [q, setQ] = useState("");
+  const r = useSongSearch(q);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  return () => navigate({ pathname, search: "?search=1" }, { preventScrollReset: true, state: { searchOpenedHere: true } });
-}
-
-function SearchPill({ count, wide }: { count: number; wide?: boolean }) {
-  const open = useOpenSearch();
+  const box = useRef<HTMLDivElement>(null);
+  const examples = (t["Search examples"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      const first = r.books[0] ? `/books/${r.books[0].key}` : r.hits[0] ? `/song/${r.hits[0].slug}` : null;
+      if (first) { e.preventDefault(); navigate(first); }
+    } else if (e.key === "ArrowDown") {
+      const a = box.current?.querySelector<HTMLElement>(".hs-results a, .hs-results button");
+      if (a) { e.preventDefault(); a.focus(); }
+    } else if (e.key === "Escape") setQ("");
+  };
   return (
-    <button type="button" className={`searchpill ${wide ? "wide" : ""}`} onClick={open}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-      <span>Search {count} songs by title, words, number or passage</span>
-    </button>
+    <div ref={box} className={`hs ${sticky ? "hs-sticky" : ""}`}>
+      <div className="hs-field">
+        <SearchIcon />
+        <input
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          aria-label="Search songs"
+          placeholder={t["Search placeholder"] || "Search songs"}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={onKey}
+        />
+        {q && <button type="button" className="hs-clear" aria-label="Clear search" onClick={() => setQ("")}>×</button>}
+      </div>
+      {!q && examples.length > 0 && (
+        <p className="hs-examples">
+          {t["Search examples label"] && <span>{t["Search examples label"]}</span>}
+          {examples.map((x) => <button key={x} type="button" onClick={() => setQ(x)}>{x}</button>)}
+        </p>
+      )}
+      {q && (
+        <div className="hs-results" onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          const items = [...(box.current?.querySelectorAll<HTMLElement>(".hs-results a, .hs-results button") || [])];
+          const i = items.indexOf(document.activeElement as HTMLElement);
+          e.preventDefault();
+          if (e.key === "ArrowUp" && i <= 0) box.current?.querySelector("input")?.focus();
+          else items[Math.min(items.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        }}>
+          <SearchResults r={r} limit={8} onMore={() => navigate(`/songs/?q=${encodeURIComponent(r.term)}`)} />
+        </div>
+      )}
+    </div>
   );
 }
 
-/** Song for today, stepping through the day's picks with "Another song". */
+function HeroText({ t, h1 = true }: { t: T; h1?: boolean }) {
+  return (
+    <>
+      {t["Stats line"] && <p className="hx-stats">{t["Stats line"]}</p>}
+      {h1 ? <h1 className="hx-h">{t["Headline"] || "Praise Library"}</h1> : null}
+      {t["Subheading"] && <p className="hx-sub">{t["Subheading"]}</p>}
+    </>
+  );
+}
+
+function Verse({ t }: { t: T }) {
+  if (!t["Verse"]) return null;
+  return (
+    <blockquote className="hx-verse">
+      <p>“{t["Verse"]}”</p>
+      {t["Verse reference"] && <footer>{t["Verse reference"]}</footer>}
+    </blockquote>
+  );
+}
+
+// ---------- Song for the day ----------
+
 function useDaily(d: HomeData) {
   const [i, setI] = useState(0);
-  return { s: d.daily[i % d.daily.length], next: () => setI(i + 1), first: i === 0 };
+  return { s: d.daily[i % d.daily.length], next: () => setI(i + 1) };
 }
 
 function firstLineOf(s: Card) {
@@ -57,234 +114,171 @@ function firstLineOf(s: Card) {
   return line && line.toLowerCase() !== s.title.toLowerCase() ? line : "";
 }
 
-function BookCover({ b }: { b: HomeBook }) {
-  return (
-    <Link to={`/books/${b.key}`} className={`bookcover ink-${b.spineInk}`} style={{ ["--c" as string]: b.spine }}>
-      <span className="bc-rule" aria-hidden="true" />
-      <span className="bc-title">{b.title}</span>
-      <span className="bc-meta">{b.count} songs{b.year ? `, ${b.year}` : ""}</span>
-    </Link>
-  );
-}
-
-function DayCard({ d }: { d: HomeData }) {
-  const { s, next, first } = useDaily(d);
+/** style: "feature" (big picture beside the words), "band" (wide strip), "row" (compact). */
+function SongOfDay({ d, t, style }: { d: HomeData; t: T; style: "feature" | "band" | "row" }) {
+  const { s, next } = useDaily(d);
   if (!s) return null;
   const line = firstLineOf(s);
+  const { book, num } = splitLabel(s.label);
   return (
-    <section className="daycard" aria-label="Song for today">
-      <Cover s={s} size={112} />
-      <div>
-        <h2 className="daycard-h">{first ? "Song for today" : "Another song"}</h2>
-        <Link to={`/song/${s.slug}`} className="daycard-title">{s.title}</Link>
-        {line && <p className="daycard-line">{line}</p>}
-        <p className="daycard-actions">
-          <button type="button" className="btn primary" onClick={() => play(s)}><PlayIcon /> Play</button>
-          <button type="button" className="btn ghost" onClick={next}>Another song</button>
+    <section className={`sod sod-${style}`} aria-label={t["Song for the day title"] || "Song for the day"}>
+      <div className="sod-art"><Cover s={s} eager /></div>
+      <div className="sod-text">
+        {t["Song for the day title"] && <h2 className="sod-h">{t["Song for the day title"]}</h2>}
+        <Link to={`/song/${s.slug}`} className="sod-title">{s.title}</Link>
+        {line && <p className="sod-line">“{line}”</p>}
+        {book && <p className="sod-meta">{book}{num ? ` #${num}` : ""}{s.refs ? `, ${s.refs}` : ""}</p>}
+        <p className="sod-actions">
+          {s.playUrl && <button type="button" className="btn primary" onClick={() => play(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
+          {t["Open song button"] && <Link className="btn ghost" to={`/song/${s.slug}`}>{t["Open song button"]}</Link>}
+          {t["Another song button"] && <button type="button" className="linkbtn sod-next" onClick={next}>↻ {t["Another song button"]}</button>}
         </p>
       </div>
     </section>
   );
 }
 
-function Faq({ qa }: { qa: [string, string][] }) {
+// ---------- Worship books ----------
+
+function Books({ d, t, style }: { d: HomeData; t: T; style: "spines" | "covers" | "chips" }) {
   return (
-    <section className="faq quiet">
-      <h2>Questions</h2>
-      {qa.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+    <section className={`books books-${style}`}>
+      <RowHead title={t["Books title"] || "Worship books"} to="/songs" more={t["Books link"] || undefined} />
+      {style === "spines" ? (
+        <div className="spineshelf">
+          {d.books.map((b, i) => (
+            <Link key={b.key} to={`/books/${b.key}`} className={`bookspine ink-${b.spineInk}`} style={{ ["--c" as string]: b.spine, ["--h" as string]: `${[0, 14, 6, 18, 10][i % 5]}px` }}>
+              <span className="bookspine-t">{b.title}</span>
+              <span className="bookspine-n">{b.count}</span>
+            </Link>
+          ))}
+        </div>
+      ) : style === "covers" ? (
+        <div className="covergrid">
+          {d.books.map((b) => (
+            <Link key={b.key} to={`/books/${b.key}`} className={`bookcover ink-${b.spineInk}`} style={{ ["--c" as string]: b.spine }}>
+              <span className="bc-rule" aria-hidden="true" />
+              <span className="bc-title">{b.title}</span>
+              <span className="bc-meta">{b.count} songs{b.year ? `, ${b.year}` : ""}</span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <ul className="bookchips">
+          {d.books.map((b) => (
+            <li key={b.key}>
+              <Link to={`/books/${b.key}`} className="bookchip" style={{ ["--c" as string]: b.spine }}>
+                <span className="bookchip-dot" aria-hidden="true" />
+                <span className="bookchip-t">{b.title}</span>
+                <span className="bookchip-n">{b.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-// ---------- A: Song for today ----------
+// ---------- Recently added and Popular ----------
 
-export function DesignA({ d, qa }: { d: HomeData; qa: [string, string][] }) {
-  const { s, next, first } = useDaily(d);
-  const home = useHomeRows();
-  const recent = useRecent();
-  const newly = home?.newly.length ? home.newly : d.newest;
-  const line = s ? firstLineOf(s) : "";
+function useLists(d: HomeData) {
+  const home = useHomeRows(12);
+  return { recent: home?.newly.length ? home.newly : d.newest, popular: home?.popular || [] };
+}
+
+function ListBlock({ title, to, more, songs, style, n }: { title: string; to: string; more?: string; songs: Card[]; style: "rows" | "tiles"; n: number }) {
+  if (!songs.length) return null;
   return (
-    <div className="home-a">
-      <h1 className="vh">Praise Library: Christadelphian hymns and worship songs</h1>
-      {s && (
-        <section className="ha-hero" aria-label="Song for today">
-          <div className="ha-art"><Cover s={s} eager /></div>
-          <div className="ha-text">
-            <p className="ha-kicker">{first ? "Song for today" : "Another song"}</p>
-            <p className="ha-line">{line || s.title}</p>
-            <p className="ha-title"><Link to={`/song/${s.slug}`}>{s.title}</Link>{s.label ? <span> in {splitLabel(s.label).book} {splitLabel(s.label).num && `#${splitLabel(s.label).num}`}</span> : null}</p>
-            <p className="ha-actions">
-              <button type="button" className="btn primary big" onClick={() => play(s)}><PlayIcon /> Play</button>
-              <button type="button" className="btn ghost big" onClick={next}>Another song</button>
-            </p>
-          </div>
-        </section>
-      )}
-      <SearchPill count={d.count} wide />
-      {recent.length > 0 && (<section><RowHead title="Pick up where you left off" /><TileRow songs={recent.slice(0, 8)} /></section>)}
-      {home && home.popular.length > 0 && (<section><RowHead title="Popular" to="/songs" /><TileRow songs={home.popular} /></section>)}
-      {newly.length > 0 && (<section><RowHead title="Just added" to="/songs/?sort=added" /><TileRow songs={newly} /></section>)}
-      <section>
-        <RowHead title="Song books" to="/songs" more={`All ${d.count} songs`} />
-        <div className="bookrow">{d.books.map((b) => <BookCover key={b.key} b={b} />)}</div>
+    <section className="listblock">
+      <RowHead title={title} to={to} more={more} />
+      {style === "tiles" ? <TileRow songs={songs.slice(0, n)} /> : <ul className="songlist">{songs.slice(0, n).map((c) => <SongRow key={c.id} s={c} />)}</ul>}
+    </section>
+  );
+}
+
+function Lists({ d, t, style, n = 6 }: { d: HomeData; t: T; style: "rows" | "tiles"; n?: number }) {
+  const { recent, popular } = useLists(d);
+  return (
+    <div className={`lists lists-${style}`}>
+      <ListBlock title={t["Recently added title"] || "Recently added"} to="/songs/?sort=added" more={t["Recently added link"] || undefined} songs={recent} style={style} n={n} />
+      <ListBlock title={t["Popular title"] || "Popular"} to="/songs" more={t["Popular link"] || undefined} songs={popular} style={style} n={n} />
+    </div>
+  );
+}
+
+// ---------- The four layouts ----------
+
+/** 1. Centred, like the Bubble site: everything on one centred axis; books as spines on a shelf. */
+export function Layout1({ d, faq }: { d: HomeData; faq: React.ReactNode }) {
+  const t = d.text;
+  return (
+    <div className="home-l1">
+      <section className="l1-hero">
+        <HeroText t={t} />
+        <HeroSearch t={t} />
       </section>
-      <Faq qa={qa} />
+      <Verse t={t} />
+      <SongOfDay d={d} t={t} style="feature" />
+      <Books d={d} t={t} style="spines" />
+      <Lists d={d} t={t} style="rows" />
+      {faq}
     </div>
   );
 }
 
-// ---------- B: Hymn board ----------
-
-export function DesignB({ d, qa }: { d: HomeData; qa: [string, string][] }) {
-  const home = useHomeRows(10);
-  const recent = useRecent();
-  const navigate = useNavigate();
-  const hydrated = useHydrated();
-  const [book, setBook] = useState("green");
-  const [num, setNum] = useState("");
-  const [idx, setIdx] = useState<Index | null>(null);
-  useEffect(() => { try { const b = localStorage.getItem("pl_board_book"); if (b && d.books.some((x) => x.key === b)) setBook(b); } catch { /* */ } }, [d.books]);
-  useEffect(() => { loadIndex().then(setIdx); }, []);
-  const n = parseInt(num.replace(/\D/g, ""), 10);
-  const matches = useMemo(() => (idx && Number.isFinite(n) ? idx.songs.filter((e) => e.b.includes(`${book}:${n}`)) : []), [idx, book, n]);
-  const cur = d.books.find((b) => b.key === book) || d.books[0];
-  const pick = (k: string) => { setBook(k); try { localStorage.setItem("pl_board_book", k); } catch { /* */ } };
-  const go = (e: React.FormEvent) => { e.preventDefault(); if (matches[0]) navigate(`/song/${matches[0].s}`); };
-  const readings = useReadings(hydrated ? ymd(new Date()) : "");
-  const withSongs = readings?.filter((r) => r.song_count > 0) || [];
+/** 2. Banner: search on a full-width dark band; Song for the day overlaps its edge; covers and tiles. */
+export function Layout2({ d, faq }: { d: HomeData; faq: React.ReactNode }) {
+  const t = d.text;
   return (
-    <div className="home-b">
-      <div className="hb-top">
-        <section className="hb-boardwrap">
-          <h1 className="hb-h">What are we singing?</h1>
-          <form className="board" onSubmit={go} style={{ ["--c" as string]: cur?.spine }} noValidate>
-            <div className="board-books" role="radiogroup" aria-label="Song book">
-              {d.books.map((b) => (
-                <button key={b.key} type="button" role="radio" aria-checked={b.key === book} className="board-book" style={{ ["--c" as string]: b.spine }} onClick={() => pick(b.key)}>
-                  {b.short}
-                </button>
-              ))}
-            </div>
-            <label className="board-num">
-              <span className="vh">Song number in the {cur?.title}</span>
-              <input value={num} onChange={(e) => setNum(e.target.value.replace(/[^\d]/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off" placeholder="#" aria-describedby="board-match" />
-            </label>
-            <div className="board-match" id="board-match" aria-live="polite">
-              {!num ? <span className="board-hint">Type a number from the {cur?.title}</span>
-                : matches.length ? matches.map((m) => (
-                  <Link key={m.i} to={`/song/${m.s}`} className="board-song">
-                    <strong>{m.t}</strong>{m.f && cleanLine(m.f).toLowerCase() !== m.t.toLowerCase() && <span>{cleanLine(m.f)}</span>}
-                  </Link>
-                ))
-                : idx ? <span className="board-hint">No #{n} in the {cur?.title}</span> : <span className="board-hint">Loading…</span>}
-            </div>
-          </form>
-        </section>
-        <section className="hb-side">
-          <SearchPill count={d.count} />
-          <nav className="doors" aria-label="Browse">
-            <Link to="/songs" className="door"><strong>All songs</strong><span>{d.count} songs, sorted and filtered</span></Link>
-            <Link to="/bible" className="door"><strong>By Bible</strong><span>{d.chapters} chapters with songs</span></Link>
-            <Link to="/playlists" className="door"><strong>Playlists</strong><span>Plan what to sing</span></Link>
-            <Link to="/bible" className="door"><strong>Today's readings</strong><span>{withSongs.length ? withSongs.map((r) => r.label).join(", ") : readings ? readings.map((r) => r.label).join(", ") : "Songs for the daily readings"}</span></Link>
-          </nav>
-        </section>
-      </div>
-      <div className="hb-lists">
-        {recent.length > 0 && (<section><RowHead title="Recently viewed" /><ul className="songlist">{recent.slice(0, 5).map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
-        {home && home.popular.length > 0 && (<section><RowHead title="Popular" to="/songs" /><ul className="songlist">{home.popular.slice(0, 6).map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
-        {!recent.length && <DayCard d={d} />}
-      </div>
-      <Faq qa={qa} />
-    </div>
-  );
-}
-
-// ---------- C: The shelf ----------
-
-export function DesignC({ d, qa }: { d: HomeData; qa: [string, string][] }) {
-  return (
-    <div className="home-c">
-      <section className="hc-hero">
-        <h1 className="vh">Praise Library: Christadelphian hymns and worship songs</h1>
-        <blockquote className="hc-verse">
-          <p>Let the word of Christ dwell in you richly in all wisdom; teaching and admonishing one another in psalms and hymns and spiritual songs, singing with grace in your hearts to the Lord.</p>
-          <footer>Colossians 3:16</footer>
-        </blockquote>
-        <div className="hc-shelf">
-          {d.books.map((b) => <BookCover key={b.key} b={b} />)}
+    <div className="home-l2">
+      <section className="l2-band">
+        <div className="l2-in">
+          <HeroText t={t} />
+          <HeroSearch t={t} />
         </div>
-        <SearchPill count={d.count} wide />
       </section>
-      <DayCard d={d} />
-      {d.featured.length > 0 && (
-        <section>
-          <RowHead title="Passages to sing" to="/bible" more="By Bible" />
-          <ul className="passages">
-            {d.featured.map((f) => (
-              <li key={f.reference}>
-                <Link to={f.slug ? `/bible/${f.slug}` : "/bible"} className="passage">
-                  {f.quote && <span className="passage-q">{f.quote.replace(/\s*\([^)]*\)\s*$/, "")}</span>}
-                  <span className="passage-ref">{f.reference}</span>
-                  <span className="passage-n">{f.count} songs</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Faq qa={qa} />
+      <SongOfDay d={d} t={t} style="band" />
+      <Books d={d} t={t} style="covers" />
+      <Lists d={d} t={t} style="tiles" />
+      {faq}
     </div>
   );
 }
 
-// ---------- D: Today ----------
-
-function ReadingBlock({ label, count, idx }: { label: string; count: number; idx: Index | null }) {
-  const songs = idx && count ? songsForReading(idx, label) : [];
-  const first = chaptersOf(label)[0];
+/** 3. Split: on a wide screen, search and Song for the day stay on the left while the books and
+ *  lists sit on the right, so everything is on the first screen. Stacks in order on a phone. */
+export function Layout3({ d, faq }: { d: HomeData; faq: React.ReactNode }) {
+  const t = d.text;
   return (
-    <li className="hd-reading">
-      <div className="hd-rhead">
-        <span className="hd-rlabel">{label}</span>
-        <span className="hd-rcount">{count ? `${count} song${count > 1 ? "s" : ""}` : "No songs yet"}</span>
+    <div className="home-l3">
+      <div className="l3-left">
+        <HeroText t={t} />
+        <HeroSearch t={t} />
+        <SongOfDay d={d} t={t} style="feature" />
       </div>
-      {songs.length > 0 && (
-        <>
-          <ul className="songlist">{songs.slice(0, 3).map((c) => <SongRow key={c.id} s={c} />)}</ul>
-          {songs.length > 3 && <Link className="small" to={`/bible/${refSlug(first)}`}>All songs on {first}</Link>}
-        </>
-      )}
-    </li>
+      <div className="l3-right">
+        <Books d={d} t={t} style="covers" />
+        <Lists d={d} t={t} style="rows" n={5} />
+      </div>
+      {faq}
+    </div>
   );
 }
 
-export function DesignD({ d, qa }: { d: HomeData; qa: [string, string][] }) {
-  const hydrated = useHydrated();
-  const today = hydrated ? new Date() : null;
-  const readings = useReadings(today ? ymd(today) : "");
-  const home = useHomeRows(10);
-  const [idx, setIdx] = useState<Index | null>(null);
-  useEffect(() => { loadIndex().then(setIdx); }, []);
-  const newly = home?.newly.length ? home.newly : d.newest;
+/** 4. Compact: a short heading and a search bar that stays at the top while you scroll;
+ *  everything else as tight lists, so more songs fit on a phone screen. */
+export function Layout4({ d, faq }: { d: HomeData; faq: React.ReactNode }) {
+  const t = d.text;
   return (
-    <div className="home-d">
-      <section className="hd-leaf">
-        <p className="hd-weekday">{today ? today.toLocaleDateString("en-AU", { weekday: "long" }) : "\u00a0"}</p>
-        <h1 className="hd-date">{today ? today.toLocaleDateString("en-AU", { day: "numeric", month: "long" }) : "Today"}</h1>
-        <h2 className="hd-sub">Today's readings and the songs that go with them</h2>
-        {readings === null ? <p className="muted">Loading today's readings…</p>
-          : readings.length ? <ol className="hd-readings">{readings.map((r) => <ReadingBlock key={r.reading_no} label={r.label} count={r.song_count} idx={idx} />)}</ol>
-          : <p className="muted">Today's readings need a connection. <Link to="/bible">Find songs by Bible chapter</Link> instead.</p>}
-      </section>
-      <div className="hd-side">
-        <DayCard d={d} />
-        <SearchPill count={d.count} />
-        {home && home.popular.length > 0 && (<section><RowHead title="Popular" to="/songs" /><ul className="songlist">{home.popular.slice(0, 5).map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
-        {newly.length > 0 && (<section><RowHead title="Just added" to="/songs/?sort=added" /><ul className="songlist">{newly.slice(0, 4).map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
-      </div>
-      <Faq qa={qa} />
+    <div className="home-l4">
+      <h1 className="l4-h">{t["Headline"] || "Praise Library"}</h1>
+      {t["Stats line"] && <p className="hx-stats l4-stats">{t["Stats line"]}</p>}
+      <HeroSearch t={t} sticky />
+      <SongOfDay d={d} t={t} style="row" />
+      <Books d={d} t={t} style="chips" />
+      <Lists d={d} t={t} style="rows" n={8} />
+      {faq}
     </div>
   );
 }
