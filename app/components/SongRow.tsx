@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { Card } from "../data/types";
 import { cleanLine } from "../lib/format";
 import { playItem } from "../lib/play";
 
 /** Square artwork tile: the song's image, or the book colour with a note (also if the image fails). */
-export function Art({ src, color, size = 48 }: { src?: string | null; color?: string | null; size?: number }) {
+export function Art({ src, color, size = 48, label }: { src?: string | null; color?: string | null; size?: number; label?: string | null }) {
   const [failed, setFailed] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // A picture can fail before the page's code is running, so onError never fires: check once on start.
+  useEffect(() => { const i = img.current; if (i && i.complete && i.naturalWidth === 0) setFailed(true); }, [src]);
   const box = { width: size, height: size };
+  const num = (label || "").match(/#\s*(\d+)\s*$/)?.[1];
   return src && !failed ? (
-    <img className="art" src={src} alt="" width={size} height={size} style={box} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+    <img ref={img} className="art" src={src} alt="" width={size} height={size} style={box} loading="lazy" decoding="async" onError={() => setFailed(true)} />
   ) : (
-    <span className="art art-empty" style={{ ...box, background: color || undefined }} aria-hidden="true">♪</span>
+    <span className={`art art-empty ${num ? "art-num" : ""}`} style={{ ...box, background: color || undefined, fontSize: num ? Math.round(size * (num.length > 2 ? 0.36 : 0.44)) : undefined }} aria-hidden="true">{num || "♪"}</span>
   );
 }
 
@@ -21,7 +25,7 @@ export function SongRow({ s, number }: { s: Card; number?: number | null }) {
   return (
     <li className="songrow">
       {number != null && <span className="num">{number}</span>}
-      <Art src={s.image} color={s.color} />
+      <Art src={s.image} color={s.color} label={s.label} />
       <Link to={`/song/${s.slug}`} className="songrow-text">
         <span className="songrow-title">{s.title}</span>
         <span className="songrow-sub">

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { rpc } from "../lib/supabase";
 import { refSlug } from "../lib/format";
 import { loadIndex } from "../lib/localSearch";
+import { chaptersOf, songsForReading } from "../lib/readings";
 import { SongRow } from "./SongRow";
 import type { Card } from "../data/types";
 
@@ -11,12 +12,18 @@ type Row = { id: number; title: string; slug: string; first_line: string | null;
 const toCard = (r: Row): Card => ({ id: r.id, slug: r.slug, title: r.title, firstLine: r.first_line, label: r.book_label, color: r.book_color, image: r.image_url, playUrl: r.play_embed_url, composers: r.composers || "" });
 
 /** "Newly added" and "Popular" (popularity numbers stay private; only the order is used). */
-export function HomeLists() {
+/** Popular and newly added songs from the database; null while loading, empty lists if it can't answer. */
+export function useHomeRows(limit = 12) {
   const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { rpc<Row[]>("cm_search_songs_v3", { p_sort: "home", p_limit: "12" }).then(setRows).catch(() => setRows([])); }, []);
-  if (!rows?.length) return null;
-  const newly = rows.filter((r) => r.match_kind === "home:new").map(toCard);
-  const popular = rows.filter((r) => r.match_kind === "home:pop").map(toCard);
+  useEffect(() => { rpc<Row[]>("cm_search_songs_v3", { p_sort: "home", p_limit: String(limit) }).then(setRows).catch(() => setRows([])); }, [limit]);
+  if (!rows) return null;
+  return { newly: rows.filter((r) => r.match_kind === "home:new").map(toCard), popular: rows.filter((r) => r.match_kind === "home:pop").map(toCard) };
+}
+
+export function HomeLists() {
+  const home = useHomeRows();
+  if (!home || (!home.newly.length && !home.popular.length)) return null;
+  const { newly, popular } = home;
   return (
     <>
       {popular.length > 0 && (<section><h2 className="label">Popular songs</h2><ul className="songlist">{popular.map((c) => <SongRow key={c.id} s={c} />)}</ul></section>)}
@@ -72,13 +79,10 @@ function ReadingSongs({ label, count }: { label: string; count: number }) {
   const [songs, setSongs] = useState<Card[] | null>(null);
   useEffect(() => {
     if (!open || songs) return;
-    loadIndex().then((idx) => {
-      if (!idx) return setSongs([]);
-      setSongs(idx.songs
-        .filter((e) => e.r.split(",").some((x) => x.trim().replace(/:.*$/, "") === label))
-        .map((e) => ({ id: e.i, slug: e.s, title: e.t, firstLine: e.f || null, label: e.l || null, color: e.k || null, image: e.a || null, playUrl: e.p || null, composers: e.n })));
-    });
+    loadIndex().then((idx) => setSongs(idx ? songsForReading(idx, label) : []));
   }, [open, songs, label]);
+  // A range ("Revelation 3–4") links to the first of its chapters.
+  const first = chaptersOf(label)[0];
   return (
     <div className="reading">
       <button type="button" className="reading-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -88,7 +92,7 @@ function ReadingSongs({ label, count }: { label: string; count: number }) {
         songs === null ? <p className="muted small">Loading…</p> : (
           <>
             <ul className="songlist">{songs.map((c) => <SongRow key={c.id} s={c} />)}</ul>
-            <p className="small"><Link to={`/bible/${refSlug(label)}`}>All songs on {label} →</Link></p>
+            <p className="small"><Link to={`/bible/${refSlug(first)}`}>All songs on {first} →</Link></p>
           </>
         )
       )}

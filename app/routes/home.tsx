@@ -1,26 +1,20 @@
 import { useEffect } from "react";
-import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
-import { TYPE_LABEL } from "../lib/format";
+import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { db, shelf, toCard } from "../data/db.server";
+import { refSlug } from "../lib/format";
+import { NOINDEX } from "../site";
+import { useHydrated } from "../lib/hydrated";
+import { DesignA, DesignB, DesignC, DesignD, type HomeData } from "../components/HomeDesigns";
+import { useState } from "react";
 import { seo } from "../lib/seo";
 import { SITE_URL } from "../site";
 import { CONTACT } from "../config";
-import { SongRow } from "../components/SongRow";
 import { JsonLd } from "../components/JsonLd";
-import { HomeLists, Readings, RecentlyViewed } from "../components/Live";
-import { SongForTheDay } from "../components/SongForTheDay";
-
-const OCCASIONS = ["Remembrance", "Prayer", "Baptism & New Life", "Benediction", "Children & Family", "Encouragement", "Fellowship"];
-const MUSICIANS = ["Sheet music", "Backing tracks", "Piano-only tracks", "Vocal parts", "Instrumentals"];
 
 export function loader() {
   const { songs } = db();
   const resources = songs.reduce((n, s) => n + s.resources.length, 0);
   const books = shelf().map(({ key, title, short, spine, spineInk, count, year }) => ({ key, title, short, spine, spineInk, count, year }));
-  // A handful of well-linked songs to start with: playable, with a Bible reference, spread over the books.
-  const picks = books.flatMap((b) =>
-    songs.filter((s) => s.books[0]?.bookKey === b.key && s.playUrl && s.refs.length).slice(0, 2).map(toCard),
-  ).slice(0, 8);
   // Song for the Day: chosen when the site is built each morning (Adelaide date), from playable songs
   // with a Bible reference, in an order that changes daily. "Another song" steps through the rest.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Adelaide" });
@@ -33,15 +27,11 @@ export function loader() {
     const s = pool[Math.floor(rand() * pool.length)];
     if (!used.has(s.id)) { used.add(s.id); daily.push({ ...toCard(s), refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>); }
   }
-  // "For an occasion" and "For musicians", as on the live site; only those with songs are shown.
-  const themeCount = new Map<string, number>(); const typeCount = new Map<string, number>();
-  for (const s of songs) {
-    for (const t of s.themes) themeCount.set(t, (themeCount.get(t) || 0) + 1);
-    for (const y of new Set(s.resources.map((r) => TYPE_LABEL[r.type] || r.type))) typeCount.set(y, (typeCount.get(y) || 0) + 1);
-  }
-  const occasions = OCCASIONS.filter((t) => themeCount.get(t)).map((t) => ({ name: t, n: themeCount.get(t)! }));
-  const musicians = MUSICIANS.filter((t) => typeCount.get(t)).map((t) => ({ name: t, n: typeCount.get(t)! }));
-  return { count: songs.length, resources, books, picks, daily, occasions, musicians };
+  // Newest songs that can play here, for "Just added" when the database can't be reached.
+  const newest = [...songs].filter((s) => s.playUrl).sort((a, b) => b.id - a.id).slice(0, 10).map(toCard);
+  const { featured: feat, byChapter, chapters } = db();
+  const featured = feat.map((f) => ({ reference: f.reference, quote: f.quote, count: byChapter.get(f.reference)?.length ?? f.count, slug: byChapter.has(f.reference) ? refSlug(f.reference) : null }));
+  return { count: songs.length, resources, books, daily, newest, featured, chapters: chapters.length };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -61,10 +51,23 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
   });
 }
 
+type Design = "a" | "b" | "c" | "d";
+
 export default function Home() {
-  const { count, resources, books, picks, daily, occasions, musicians } = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
+  const { count, resources } = data;
+  const hydrated = useHydrated();
   const navigate = useNavigate();
   const location = useLocation();
+  const [design, setDesign] = useState<Design>("a");
+  // Preview only: try the four designs with ?home=a|b|c|d (remembered on this device).
+  useEffect(() => {
+    if (!NOINDEX) return;
+    const q = new URLSearchParams(location.search).get("home");
+    let v = q;
+    try { if (q) localStorage.setItem("pl_home_design", q); else v = localStorage.getItem("pl_home_design"); } catch { /* */ }
+    if (v && "abcd".includes(v) && v.length === 1) setDesign(v as Design);
+  }, [location.search]);
   const qa = faq(count, resources);
 
   // Old Bubble addresses (praiselibrary.com/?view=detail&song=123 and friends) land here after cutover.
@@ -91,78 +94,15 @@ export default function Home() {
           { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ]}
       />
-      <section className="hero">
-        <p className="label">Christadelphian song resources</p>
-        <h1>Find a song, play it, and find what goes with it</h1>
-        <p className="lead">
-          {count} hymns and worship songs from the Green Hymn Book and the Worship Books, with{" "}
-          {resources.toLocaleString("en")} links to recordings, backing tracks, sheet music and lyrics.
-        </p>
-        <button
-          type="button"
-          className="bigsearch"
-          onClick={() => navigate({ pathname: location.pathname, search: "?search=1" }, { preventScrollReset: true })}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          Search title, first line, number (Green 141) or passage
-        </button>
-      </section>
-
-      {daily.length > 0 && <SongForTheDay songs={daily} />}
-
-      <RecentlyViewed />
-
-      <section>
-        <h2 className="label">Find by book</h2>
-        <ul className="shelf">
-          {books.map((b) => (
-            <li key={b.key}>
-              <Link to={`/books/${b.key}`} className={`spine ink-${b.spineInk}`} style={{ background: b.spine, height: 230 + Math.min(40, b.count / 12) }}>
-                <span className="spine-title">{b.title}</span>
-                <span className="spine-count">{b.count}</span>
-              </Link>
-            </li>
+      {NOINDEX && hydrated && (
+        <div className="homepick" role="group" aria-label="Preview: home page design">
+          <span>Home design</span>
+          {(["a", "b", "c", "d"] as Design[]).map((k) => (
+            <button key={k} type="button" aria-pressed={design === k} onClick={() => { setDesign(k); try { localStorage.setItem("pl_home_design", k); } catch { /* */ } }}>{k.toUpperCase()}</button>
           ))}
-        </ul>
-      </section>
-
-      {(occasions.length > 0 || musicians.length > 0) && (
-        <section className="chipsets">
-          {occasions.length > 0 && (
-            <div>
-              <h2 className="label">For an occasion</h2>
-              <p className="tags">{occasions.map((o) => <Link key={o.name} className="tag" to={`/songs/?theme=${encodeURIComponent(o.name)}`}>{o.name} <span className="tag-n">{o.n}</span></Link>)}</p>
-            </div>
-          )}
-          {musicians.length > 0 && (
-            <div>
-              <h2 className="label">For musicians</h2>
-              <p className="tags">{musicians.map((o) => <Link key={o.name} className="tag" to={`/songs/?type=${encodeURIComponent(o.name)}`}>{o.name} <span className="tag-n">{o.n}</span></Link>)}</p>
-            </div>
-          )}
-        </section>
+        </div>
       )}
-
-      {picks.length > 0 && (
-        <section>
-          <h2 className="label">Songs to start with</h2>
-          <ul className="songlist">{picks.map((s) => <SongRow key={s.id} s={s} />)}</ul>
-          <p><Link to="/songs" className="btn">All {count} songs</Link> <Link to="/bible" className="btn ghost">Songs by Bible chapter</Link></p>
-        </section>
-      )}
-
-      <HomeLists />
-      <Readings />
-
-      <section className="faq">
-        <h2 className="label">Questions</h2>
-        {qa.map(([q, a]) => (
-          <details key={q}>
-            <summary>{q}</summary>
-            <p>{a}</p>
-          </details>
-        ))}
-      </section>
+      {design === "a" ? <DesignA d={data as HomeData} qa={qa} /> : design === "b" ? <DesignB d={data as HomeData} qa={qa} /> : design === "c" ? <DesignC d={data as HomeData} qa={qa} /> : <DesignD d={data as HomeData} qa={qa} />}
     </>
   );
 }

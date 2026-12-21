@@ -88,7 +88,7 @@ export default function SongPage() {
       </nav>
 
       <header className="song-head">
-        <Art src={s.image} color={s.color} size={112} />
+        <Art src={s.image} color={s.color} size={112} label={s.label} />
         <div className="song-head-text">
           {s.books.length > 0 && (
             <p className="chips">

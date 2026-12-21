@@ -111,7 +111,7 @@ function HitRow({ h, onClose }: { h: Hit; onClose: () => void }) {
   return (
     <li>
       <Link to={`/song/${h.slug}`} replace className="hit">
-        <Art src={h.image_url} color={h.book_color} size={40} />
+        <Art src={h.image_url} color={h.book_color} size={40} label={h.book_label} />
         <span className="hit-text">
           <span className="hit-title">{h.title}</span>
           <span className="muted small">
