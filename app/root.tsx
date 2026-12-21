@@ -90,14 +90,16 @@ export default function App() {
   const openSearch = useCallback(() => {
     const p = new URLSearchParams(location.search);
     p.set("search", "1");
-    navigate({ pathname: location.pathname, search: `?${p}` }, { preventScrollReset: true });
+    // Marked as opened here, so Close knows a Back step will return to this page rather than leave the site.
+    navigate({ pathname: location.pathname, search: `?${p}` }, { preventScrollReset: true, state: { searchOpenedHere: true } });
   }, [location, navigate]);
   const closeSearch = useCallback(() => {
-    if (location.key !== "default") navigate(-1);
+    if ((location.state as { searchOpenedHere?: boolean } | null)?.searchOpenedHere) navigate(-1);
     else {
       const p = new URLSearchParams(location.search);
       p.delete("search");
-      navigate({ pathname: location.pathname, search: p.size ? `?${p}` : "" }, { replace: true, preventScrollReset: true });
+      const rest = p.toString(); // (not p.size: missing before iOS 17)
+      navigate({ pathname: location.pathname, search: rest ? `?${rest}` : "" }, { replace: true, preventScrollReset: true });
     }
   }, [location, navigate]);
 

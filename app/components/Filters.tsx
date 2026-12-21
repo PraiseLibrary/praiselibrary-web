@@ -4,6 +4,7 @@
 //   C  Inline bar: one "Filter & sort" bar that opens in place, above the list.
 // All three share the same state (app/lib/filters.ts), checklists and active-filter chips.
 import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "../lib/focus";
 import { SORTS, activeCount, summary, type FilterState, type MultiKey, type SortKey } from "../lib/filters";
 
 export type Opt = [value: string, count: number, label?: string];
@@ -116,6 +117,8 @@ export function FilterPanel({ f, opts, books, count, set }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useEscape(open, close);
+  const box = useRef<HTMLElement>(null);
+  useDialogFocus(open, box);
   useEffect(() => { document.body.classList.toggle("noscroll", open); return () => document.body.classList.remove("noscroll"); }, [open]);
   const n = activeCount(f);
   return (
@@ -129,7 +132,7 @@ export function FilterPanel({ f, opts, books, count, set }: Props) {
       <ActiveChips f={f} books={books} set={set} />
       {open && (
         <div className="drawer-bg" onClick={close}>
-          <aside className="drawer" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.stopPropagation()}>
+          <aside ref={box} className="drawer" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><strong>Filters</strong><button type="button" className="btn ghost" onClick={close}>Close</button></div>
             <div className="drawer-body">
               <PlayToggle f={f} set={set} />

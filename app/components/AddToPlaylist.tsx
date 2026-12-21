@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { addItem, createList, storageBlocked, useLists, type PItem } from "../lib/playlists";
+import { useDialogFocus } from "../lib/focus";
 
 export const PLAYLIST_NOTICE =
   "Playlists are saved in this browser only, until accounts arrive. They last at least for this visit, but clearing your browser data, private browsing or another device won't have them.";
@@ -24,12 +25,14 @@ function AddPopup({ item, what, onClose }: { item: PItem; what: string; onClose:
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useDialogFocus(true, box);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const k = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", k);
-    box.current?.querySelector<HTMLElement>("button, input")?.focus();
     return () => document.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, []);
   const add = (id: string, n: string) => setMsg(addItem(id, item) ? `Added to “${n}”.` : `Already in “${n}”.`);
   const create = (e: React.FormEvent) => {
     e.preventDefault();

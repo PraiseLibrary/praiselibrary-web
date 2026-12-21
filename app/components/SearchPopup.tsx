@@ -5,6 +5,7 @@ import { cleanLine } from "../lib/format";
 import { loadIndex, searchLocal, type Hit, type Index } from "../lib/localSearch";
 import { Art } from "./SongRow";
 import { CONTACT } from "../config";
+import { useDialogFocus } from "../lib/focus";
 
 type Book = { key: string; title: string; short: string };
 
@@ -23,6 +24,8 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
   // and Back returns to the page searched from. (Calling onClose here ran navigate(-1), which undid the link.)
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, box, { initial: "input" });
 
   useEffect(() => {
     input.current?.focus();
@@ -58,7 +61,7 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="pop-bg" onClick={onClose}>
-      <div className="pop" role="dialog" aria-modal="true" aria-label="Search the library" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="pop" role="dialog" aria-modal="true" aria-label="Search the library" onClick={(e) => e.stopPropagation()}>
         <div className="pop-head">
           <input
             ref={input}

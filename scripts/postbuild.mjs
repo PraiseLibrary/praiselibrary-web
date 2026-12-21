@@ -39,6 +39,20 @@ let dataCopies = 0;
 })(client);
 console.log(`postbuild: ${dataCopies} trailing-slash data files`);
 
+// 1c. Offline: list every app file for the service worker to save at install, and stamp the worker with a
+//     hash of that list so each deploy with new code installs a fresh worker (and drops the old files).
+{
+  const assets = readdirSync(join(client, "assets")).sort().map((f) => `assets/${f}`);
+  writeFileSync(join(client, "asset-list.json"), JSON.stringify(assets));
+  const sw = join(client, "sw.js");
+  if (existsSync(sw)) {
+    const { createHash } = await import("node:crypto");
+    const build = createHash("sha256").update(assets.join("\n")).digest("hex").slice(0, 10);
+    writeFileSync(sw, readFileSync(sw, "utf8").replace("__BUILD__", build));
+    console.log(`postbuild: service worker build ${build}, ${assets.length} app files`);
+  }
+}
+
 // 2. Sitemap from the built pages
 const pages = [];
 (function walk(dir) {

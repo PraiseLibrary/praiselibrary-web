@@ -29,11 +29,14 @@ export default function BookPage() {
   const navigate = useNavigate();
   const [num, setNum] = useState("");
   const [missing, setMissing] = useState(false);
+  const [choices, setChoices] = useState<typeof entries>([]);
   const go = (e: React.FormEvent) => {
     e.preventDefault();
-    const hit = entries.find((x) => String(x.number) === num.trim());
-    if (hit) navigate(`/song/${hit.card.slug}`);
-    else setMissing(true);
+    // "07", " 7 " and "#7" all mean 7. Two songs can share a number: then list both.
+    const n = parseInt(num.replace(/\D/g, ""), 10);
+    const hits = Number.isFinite(n) ? entries.filter((x) => x.number === n) : [];
+    if (hits.length === 1) navigate(`/song/${hits[0].card.slug}`);
+    else { setChoices(hits); setMissing(hits.length === 0); }
   };
   const crumbs = [{ name: "Praise Library", path: "/" }, { name: b.title, path: `/books/${b.key}/` }];
   return (
@@ -54,12 +57,18 @@ export default function BookPage() {
             {b.website && (<> · <a href={b.website.startsWith("http") ? b.website : `https://${b.website}`} rel="noopener">{b.website.replace(/^https?:\/\//, "")}</a></>)}
           </p>
           {b.description && <p>{b.description}</p>}
-          <form className="goto" onSubmit={go}>
+          <form className="goto" onSubmit={go} noValidate>
             <label htmlFor="goto">Go to number</label>
-            <input id="goto" className="input" inputMode="numeric" pattern="[0-9]*" value={num} onChange={(e) => { setNum(e.target.value); setMissing(false); }} placeholder="e.g. 141" />
+            <input id="goto" className="input" inputMode="numeric" value={num} onChange={(e) => { setNum(e.target.value); setMissing(false); setChoices([]); }} placeholder="e.g. 141" />
             <button className="btn" type="submit">Go</button>
           </form>
           {missing && <p className="muted small" role="status">No song with that number in this book.</p>}
+          {choices.length > 1 && (
+            <p className="small" role="status">
+              {choices.length} songs share that number:{" "}
+              {choices.map((c, i) => <span key={c.card.id}>{i ? " · " : ""}<Link to={`/song/${c.card.slug}`}>{c.card.title}</Link></span>)}
+            </p>
+          )}
         </div>
       </header>
       {links.length > 0 && (

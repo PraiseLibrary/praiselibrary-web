@@ -108,7 +108,8 @@ export default function SongPage() {
                 <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
               </button>
             )}
-            {main && <AddToPlaylist item={songItem} what={`“${s.title}”`} />}
+            {/* Any song can go on a playlist (e.g. to plan a meeting), even with nothing to play here. */}
+            <AddToPlaylist item={songItem} what={`“${s.title}”`} />
             <ShareButton title={s.title} text={`${s.title}${s.label ? ` (${s.label})` : ""} on Praise Library`} />
           </p>
         </div>
