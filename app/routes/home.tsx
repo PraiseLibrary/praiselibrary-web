@@ -3,9 +3,7 @@ import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { db, shelf, toCard } from "../data/db.server";
 import { homeText } from "../lib/homeText.server";
 import { NOINDEX } from "../site";
-import { useHydrated } from "../lib/hydrated";
-import { Layout1, Layout2, Layout3, Layout4, type HomeData } from "../components/HomeDesigns";
-import { useState } from "react";
+import { HomePage, type HomeData } from "../components/HomePage";
 import { seo } from "../lib/seo";
 import { SITE_URL } from "../site";
 import { CONTACT } from "../config";
@@ -25,7 +23,12 @@ export function loader() {
   const used = new Set<number>();
   while (daily.length < Math.min(12, pool.length)) {
     const s = pool[Math.floor(rand() * pool.length)];
-    if (!used.has(s.id)) { used.add(s.id); daily.push({ ...toCard(s), refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>); }
+    if (!used.has(s.id)) {
+      used.add(s.id);
+      // The big picture is the recording's own (e.g. the video still, as on the Bubble site); lists use album art.
+      const still = s.resources.find((x) => x.embed === s.playUrl)?.image;
+      daily.push({ ...toCard(s), image: still || s.image, refs: s.refs.slice(0, 2).join(", ") } as ReturnType<typeof toCard>);
+    }
   }
   // Newest songs, for "Recently added" when the database can't be reached.
   const newest = [...songs].sort((a, b) => b.id - a.id).slice(0, 12).map(toCard);
@@ -36,7 +39,9 @@ export function loader() {
     references: new Set(songs.flatMap((s) => s.refs)).size,
     resources,
   };
-  return { count: songs.length, resources, books, daily, newest, text: homeText(counts) };
+  // Smaller Spotify covers (300 px instead of 640) are plenty here.
+  const albums = db().popularAlbums.slice(0, 4).map((a) => ({ slug: a.slug, title: a.title, cover: a.cover && a.cover.replace("ab67616d0000b273", "ab67616d00001e02") }));
+  return { count: songs.length, resources, books, daily, newest, albums, text: homeText(counts) };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -56,24 +61,13 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
   });
 }
 
-type Design = "1" | "2" | "3" | "4";
 const EDIT_TEXT = "https://github.com/PraiseLibrary/praiselibrary-web/edit/main/content/home.txt";
 
 export default function Home() {
   const data = useLoaderData<typeof loader>();
   const { count, resources } = data;
-  const hydrated = useHydrated();
   const navigate = useNavigate();
   const location = useLocation();
-  const [design, setDesign] = useState<Design>("1");
-  // Preview only: try the four layouts with ?home=1|2|3|4 (remembered on this device).
-  useEffect(() => {
-    if (!NOINDEX) return;
-    const q = new URLSearchParams(location.search).get("home");
-    let v = q;
-    try { if (q) localStorage.setItem("pl_home_layout", q); else v = localStorage.getItem("pl_home_layout"); } catch { /* */ }
-    if (v && "1234".includes(v) && v.length === 1) setDesign(v as Design);
-  }, [location.search]);
   const qa = faq(count, resources);
 
   // Old Bubble addresses (praiselibrary.com/?view=detail&song=123 and friends) land here after cutover.
@@ -100,25 +94,16 @@ export default function Home() {
           { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ]}
       />
-      {NOINDEX && hydrated && (
-        <div className="homepick" role="group" aria-label="Preview: home page layout">
-          <span>Layout</span>
-          {(["1", "2", "3", "4"] as Design[]).map((k) => (
-            <button key={k} type="button" aria-pressed={design === k} onClick={() => { setDesign(k); try { localStorage.setItem("pl_home_layout", k); } catch { /* */ } }}>{k}</button>
-          ))}
-          <a className="homepick-edit" href={EDIT_TEXT} target="_blank" rel="noopener">Edit Home text</a>
-        </div>
-      )}
-      {(() => {
-        const d = data as HomeData;
-        const faqBlock = (
+      {NOINDEX && <p className="homeedit"><a href={EDIT_TEXT} target="_blank" rel="noopener">Edit Home text</a></p>}
+      <HomePage
+        d={data as HomeData}
+        faq={
           <section className="faq quiet">
-            {d.text["Questions title"] && <h2>{d.text["Questions title"]}</h2>}
+            {data.text["Questions title"] && <h2>{data.text["Questions title"]}</h2>}
             {qa.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
           </section>
-        );
-        return design === "1" ? <Layout1 d={d} faq={faqBlock} /> : design === "2" ? <Layout2 d={d} faq={faqBlock} /> : design === "3" ? <Layout3 d={d} faq={faqBlock} /> : <Layout4 d={d} faq={faqBlock} />;
-      })()}
+        }
+      />
     </>
   );
 }

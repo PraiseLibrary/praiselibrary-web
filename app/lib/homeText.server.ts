@@ -6,7 +6,7 @@ import { join } from "node:path";
 export const HOME_TEXT_DEFAULTS = {
   "Stats line": "{songs} songs · {composers} composers · {references} Bible references",
   "Headline": "Search for the next song.",
-  "Subheading": "Across the Green Hymn Book and the Worship Books, by title, first line, number, composer or the Bible passage it draws from.",
+  "Subheading": "",
   "Search placeholder": "Search title, first line, number (Green 141), composer or passage",
   "Search examples": "Green 141, Psalm 23, Abide with me, Lord's Prayer",
   "Search examples label": "Try",
@@ -18,6 +18,8 @@ export const HOME_TEXT_DEFAULTS = {
   "Open song button": "Open song",
   "Books title": "Worship books",
   "Books link": "All {songs} songs",
+  "Popular albums title": "Popular albums",
+  "Popular albums link": "All albums",
   "Recently added title": "Recently added",
   "Recently added link": "See all additions",
   "Popular title": "Popular",

@@ -70,6 +70,7 @@ export default function App() {
   const [params] = useSearchParams();
   const hydrated = useHydrated();
   const searchOpen = hydrated && params.get("search") === "1";
+  const onHome = location.pathname === "/"; // Home has its own big search bar, so the header button would double up
 
   // Start the player once. It lives outside React (on document.body), so nothing React renders
   // can rebuild it. "Open song page" in the player navigates inside the site.
@@ -106,7 +107,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.key === "/" && !searchOpen && !/input|textarea|select/i.test(t.tagName)) { e.preventDefault(); openSearch(); }
+      if (e.key === "/" && !searchOpen && !/input|textarea|select/i.test(t.tagName)) {
+        e.preventDefault();
+        const big = document.querySelector<HTMLInputElement>(".hs-field input");
+        if (big) big.focus(); else openSearch();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -126,10 +131,10 @@ export default function App() {
             <NavLink to="/playlists">Playlists</NavLink>
             <NavLink to="/about">About</NavLink>
           </nav>
-          <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
+          {!onHome && <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             <span>Search</span>
-          </button>
+          </button>}
         </div>
       </header>
       <main id="main" className="page">

@@ -21,14 +21,19 @@ export const QUERIES = {
   info: "v_info_entries?select=id,kind,sort_order,year_label,title,subtitle,body,url,url_label,status&order=kind,sort_order",
 };
 
-async function rpc(fn, body) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`${fn}: ${res.status} ${await res.text()}`);
-  return res.json();
+async function rpc(fn, body, select = "") {
+  // The free-plan database can cancel a query when it is waking up (HTTP 5xx), so try a few times.
+  for (let tries = 1; ; tries++) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}${select ? `?select=${select}` : ""}`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return res.json();
+    const text = await res.text();
+    if (res.status < 500 || tries >= 4) throw new Error(`${fn}: ${res.status} ${text}`);
+    await new Promise((r) => setTimeout(r, 2000 * tries));
+  }
 }
 
 async function fetchAll(path) {
@@ -55,6 +60,20 @@ if (process.argv.includes("--fixture")) {
     await writeFile(`${OUT}/${name}.json`, JSON.stringify(rows));
     console.log(`${name}: ${rows.length} rows`);
   }
+  // Artwork: the picture the database (and the Bubble site) uses for each song. Album art first, then the
+  // song book's cover, and a YouTube or Vimeo still only when there is neither.
+  const art = [];
+  for (let offset = 0; ; offset += 200) {
+    const page = await rpc("cm_search_songs_v3", { p_sort: "title", p_limit: "200", p_offset: String(offset) }, "id,image_url");
+    art.push(...page);
+    if (page.length < 200) break;
+  }
+  await writeFile(`${OUT}/art.json`, JSON.stringify(art));
+  console.log(`art: ${art.filter((a) => a.image_url).length} of ${art.length} songs have a picture`);
+  // Popular albums, most popular first (ids only: play counts are private).
+  const popular = await rpc("cm_popular_albums", { p_limit: 5 });
+  await writeFile(`${OUT}/popular_albums.json`, JSON.stringify(popular));
+  console.log(`popular_albums: ${popular.length}`);
   // Lyrics: only songs cleared for display (copyright), one call each.
   const cleared = await rpc("cm_lyrics_cleared_songs", {});
   const lyrics = [];

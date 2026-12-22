@@ -10,7 +10,7 @@ export type { Album, Book, BookEntry, Card, InfoEntry, Person, Resource, Song } 
 const DIR = join(process.cwd(), "data", "cache");
 const read = <T,>(name: string): T[] => {
   try { return JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8")); }
-  catch (e) { if (["lyrics", "featured", "book_links"].includes(name)) return []; throw e; }
+  catch (e) { if (["lyrics", "featured", "book_links", "popular_albums"].includes(name)) return []; throw e; }
 };
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 /** Address for people and albums: "<id>-<name>". The id keeps old links working if a name is corrected. */
@@ -69,11 +69,11 @@ function load() {
       blocked: !!r.embed_blocked, image: r.image_url, album: r.album_title, section: r.section || "Listen",
     });
   }
-  // Card artwork: the first listening resource with an image, else the first book's cover.
-  for (const s of songs) {
-    const art = s.resources.find((r) => r.section === "Listen" && r.image) || s.resources.find((r) => r.image);
-    const firstBook = s.books[0] && books.find((b) => b.key === s.books[0].bookKey);
-    s.image = art?.image || firstBook?.image || null;
+  // Card artwork, as chosen by the database (same as the Bubble site): album art, then the song book's
+  // cover, then a video still.
+  for (const a of read<{ id: number; image_url: string | null }>("art")) {
+    const s = songById.get(a.id);
+    if (s) s.image = a.image_url;
   }
 
   const byChapter = new Map<string, Song[]>();
@@ -139,8 +139,12 @@ function load() {
     const list = bookLinks.get(l.book_id) || []; list.push({ title: l.title, type: l.link_type, source: l.source, url: l.external_link }); bookLinks.set(l.book_id, list);
   }
 
+  // Most popular first.
+  const popularAlbums = read<{ album_id: number; pos: number }>("popular_albums").sort((a, b) => a.pos - b.pos)
+    .map((p) => albums.find((a) => a.id === p.album_id)).filter((a): a is Album => !!a);
+
   return {
-    featured, bookLinks,
+    featured, bookLinks, popularAlbums,
     books, songs, songById, songBySlug: new Map(songs.map((s) => [s.slug, s])), byChapter, chapters, chapterBySlug,
     persons, personSongs, albums, albumTracks, info,
   };

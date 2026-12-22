@@ -101,8 +101,7 @@ writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(r
     if (!entries.has(sb.song_id)) entries.set(sb.song_id, []);
     entries.get(sb.song_id).push(`${b.key}:${sb.song_number ?? ""}`);
   }
-  const art = new Map();
-  for (const r of read("resources")) if (r.image_url && !art.has(r.song_id) && r.section === "Listen") art.set(r.song_id, r.image_url);
+  const art = new Map(read("art").map((x) => [x.id, x.image_url]));
   const index = songsRaw.map((x) => {
     const c = cards.get(x.id) || {};
     return { i: x.id, s: x.slug, t: x.title, f: x.first_line || "", l: c.book_label || "", k: c.book_color || "", a: art.get(x.id) || "",
