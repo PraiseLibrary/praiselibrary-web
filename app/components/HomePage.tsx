@@ -159,14 +159,11 @@ function Books({ d, t }: { d: HomeData; t: T }) {
 /** Fills the space beside the shelf on wide screens (hidden on phones, see .popalbums in app.css). */
 function PopularAlbums({ d, t }: { d: HomeData; t: T }) {
   if (!d.albums.length) return null;
-  // Josh asked for most to least popular from RIGHT to LEFT, so the most popular album is drawn last.
-  // For left to right, drop the reverse().
-  const shown = [...d.albums].reverse();
   return (
     <section className="popalbums">
       <RowHead title={t["Popular albums title"] || "Popular albums"} to="/albums" more={t["Popular albums link"] || undefined} />
       <ul className="albumrow">
-        {shown.map((a) => (
+        {d.albums.map((a) => (
           <li key={a.slug}>
             <Link to={`/albums/${a.slug}`} className="albumcard">
               <Art src={a.cover} size={160} />
