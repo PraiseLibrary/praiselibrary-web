@@ -2,18 +2,19 @@
 // - Page code and styles (hashed files in assets/) are all saved at install (asset-list.json, written by
 //   postbuild), so the app works offline even if a page's code was downloaded before this worker took over.
 //   postbuild stamps BUILD with a hash of those files, so each deploy installs a fresh worker.
+//   The logo, home-screen icons and source icons are on that list too.
 // - Pages and page data: the network is tried first (2.5 s); if it is slow or offline, the saved copy is used.
 // - Home, All songs, By Bible and every book list are saved when the app is installed or first opened,
 //   so a hymn can be found by number at a meeting with no signal. Song pages are saved once visited.
 // Audio and video still need a connection (they stream from their own sites).
 const BUILD = "__BUILD__";
 const STATIC = `pl-static-${BUILD}`;
-const PAGES = "pl-pages-v2";
+const PAGES = "pl-pages-v3";
 const scope = new URL(self.registration.scope).pathname; // "/" or "/praiselibrary-web/"
 const PRECACHE = ["", "songs", "bible", "books/orange", "books/blue", "books/purple", "books/green", "books/blue-hymn-book"]
   // Page, its data for in-app links ("songs.data") and for addresses ending in "/" ("songs/_.data", used by Back).
   .flatMap((p) => p ? [scope + `${p}/`, scope + `${p}.data`, scope + `${p}/_.data`] : [scope, scope + "_.data"])
-  .concat([scope + "404.html", scope + "song-ids.json", scope + "search-index.json", scope + "manifest.webmanifest", scope + "icon-192.png"]);
+  .concat([scope + "404.html", scope + "song-ids.json", scope + "search-index.json", scope + "manifest.webmanifest"]);
 
 async function precacheAssets() {
   try {
@@ -57,7 +58,8 @@ async function networkFirst(req) {
 }
 async function cacheFirst(req) {
   const cache = await caches.open(STATIC);
-  const hit = (await cache.match(req)) || (await caches.match(req)); // also look in older deploys' files
+  // Files in assets/ never change once named, so older deploys' copies are good too. Pictures can change.
+  const hit = (await cache.match(req)) || (req.url.includes("/assets/") && (await caches.match(req)));
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) cache.put(req, res.clone());
@@ -69,6 +71,6 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(scope)) return; // Supabase, embeds, images: browser default
-  if (url.pathname.startsWith(scope + "assets/") || /\.(png|svg|webmanifest|woff2?)$/.test(url.pathname)) e.respondWith(cacheFirst(req));
+  if (url.pathname.startsWith(scope + "assets/") || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) e.respondWith(cacheFirst(req));
   else e.respondWith(networkFirst(req));
 });

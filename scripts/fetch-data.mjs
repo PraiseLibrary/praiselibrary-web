@@ -1,10 +1,12 @@
 // Downloads the public song data from Supabase into data/cache/*.json before each build.
 // Runs in GitHub Actions (Claude's workspace can't reach Supabase; it tests with data/fixture/).
 // Only public, read-only views are used, with the publishable key from app/config.ts.
-import { mkdir, writeFile, cp } from "node:fs/promises";
+import { mkdir, readFile, writeFile, cp } from "node:fs/promises";
+import { iconAddresses, hostOf, keyOfHost, keyOfName, sourceKey } from "../app/lib/sources.ts";
 import { SUPABASE_URL, SUPABASE_KEY } from "../app/config.ts";
 
 const OUT = "data/cache";
+const ICONS = "public/icons/sources"; // not in the repository: downloaded for each build
 export const QUERIES = {
   books: "Books?select=id,title,short_name,description,publisher,publish_date,website,image_url,color&order=id",
   books_home: "v_books_home?select=id,key,sort_order,spine_color,spine_ink&order=id",
@@ -83,4 +85,42 @@ if (process.argv.includes("--fixture")) {
   }
   await writeFile(`${OUT}/lyrics.json`, JSON.stringify(lyrics));
   console.log(`lyrics: ${lyrics.length} songs cleared for display`);
+  await sourceIcons();
+}
+
+/** One icon per source site, saved into the site itself. report.json lists what came back for each. */
+async function sourceIcons() {
+  const load = async (n) => JSON.parse(await readFile(`${OUT}/${n}.json`, "utf8"));
+  const keys = new Set();
+  for (const r of await load("resources")) if (r.external_link) keys.add(sourceKey(r.source, r.external_link));
+  for (const l of await load("book_links")) if (l.external_link) keys.add(sourceKey(l.source, l.external_link));
+  for (const i of await load("info")) if (i.kind === "source_site") keys.add(keyOfName(i.title) || keyOfHost(hostOf(i.url || "")));
+  for (const a of await load("albums")) for (const u of [a.spotify_url, a.website]) if (u) keys.add(keyOfHost(hostOf(u)));
+  keys.delete("");
+  await mkdir(ICONS, { recursive: true });
+  const report = {};
+  for (const key of [...keys].sort()) {
+    if (!/^[a-z0-9.-]+$/.test(key)) continue; // it becomes a file name
+    let spare = null; // Google sends a plain globe with "404" for sites that have no icon; better than a gap
+    for (const url of iconAddresses(key)) {
+      for (let tries = 1; tries <= 3; tries++) {
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+          const body = Buffer.from(await res.arrayBuffer());
+          const png = body.length > 24 && body.readUInt32BE(0) === 0x89504e47;
+          const got = { status: res.status, type: res.headers.get("content-type"), bytes: body.length, size: png ? `${body.readUInt32BE(16)}x${body.readUInt32BE(20)}` : null, from: new URL(url).hostname };
+          const image = png || /^image\//.test(got.type || "");
+          if (image && res.ok) { await writeFile(`${ICONS}/${key}.png`, body); report[key] = got; break; }
+          if (image) spare ??= { body, got };
+          if (res.status < 500) break;
+        } catch { /* try again */ }
+        await new Promise((r) => setTimeout(r, 1000 * tries));
+      }
+      if (report[key]) break;
+    }
+    if (!report[key] && spare) { await writeFile(`${ICONS}/${key}.png`, spare.body); report[key] = spare.got; }
+    report[key] ??= { status: "missing" };
+    console.log(`icon ${key}: ${JSON.stringify(report[key])}`);
+  }
+  await writeFile(`${ICONS}/report.json`, JSON.stringify(report, null, 1));
 }

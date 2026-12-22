@@ -1,7 +1,7 @@
 // Daily Bible readings (Bible Companion plan, from cm_daily_readings) and the songs that go with them.
 import { useEffect, useState } from "react";
 import type { Card } from "../data/types";
-import type { Index } from "./localSearch";
+import { entryToCard, type Index } from "./localSearch";
 import { rpc } from "./supabase";
 
 export type Reading = { reading_no: number; label: string; song_count: number; date_label: string; testament?: string };
@@ -29,7 +29,7 @@ export function songsForReading(idx: Index, label: string): Card[] {
   const want = new Set(chaptersOf(label));
   return idx.songs
     .filter((e) => e.r.split(",").some((x) => want.has(x.trim().replace(/:.*$/, ""))))
-    .map((e) => ({ id: e.i, slug: e.s, title: e.t, firstLine: e.f || null, label: e.l || null, color: e.k || null, image: e.a || null, playUrl: e.p || null, composers: e.n }));
+    .map(entryToCard);
 }
 
 export function useReadings(day: string) {

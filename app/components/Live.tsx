@@ -5,11 +5,12 @@ import { rpc } from "../lib/supabase";
 import { refSlug } from "../lib/format";
 import { loadIndex } from "../lib/localSearch";
 import { chaptersOf, songsForReading } from "../lib/readings";
+import { keyOfHost, orderKeys } from "../lib/sources";
 import { SongRow } from "./SongRow";
 import type { Card } from "../data/types";
 
-type Row = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; play_embed_url: string | null; match_kind: string | null };
-const toCard = (r: Row): Card => ({ id: r.id, slug: r.slug, title: r.title, firstLine: r.first_line, label: r.book_label, color: r.book_color, image: r.image_url, playUrl: r.play_embed_url, composers: r.composers || "" });
+type Row = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; play_embed_url: string | null; match_kind: string | null; source_hosts?: string | null };
+const toCard = (r: Row): Card => ({ id: r.id, slug: r.slug, title: r.title, firstLine: r.first_line, label: r.book_label, color: r.book_color, image: r.image_url, playUrl: r.play_embed_url, composers: r.composers || "", sources: orderKeys((r.source_hosts || "").split(",").map(keyOfHost)) });
 
 /** "Newly added" and "Popular" (popularity numbers stay private; only the order is used). */
 /** Popular and newly added songs from the database; null while loading, empty lists if it can't answer. */

@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { Card } from "../data/types";
 import { cleanLine } from "../lib/format";
+import { Mark } from "./Logo";
+import { SourceIcons } from "./SourceIcon";
 import { playItem } from "../lib/play";
 
 /** Square artwork tile: the song's image, or the book colour with a note (also if the image fails). */
@@ -15,7 +17,7 @@ export function Art({ src, color, size = 48, label }: { src?: string | null; col
   return src && !failed ? (
     <img ref={img} className="art" src={src} alt="" width={size} height={size} style={box} loading="lazy" decoding="async" onError={() => setFailed(true)} />
   ) : (
-    <span className={`art art-empty ${num ? "art-num" : ""}`} style={{ ...box, background: color || undefined, fontSize: num ? Math.round(size * (num.length > 2 ? 0.36 : 0.44)) : undefined }} aria-hidden="true">{num || "♪"}</span>
+    <span className={`art art-empty ${num ? "art-num" : ""}`} style={{ ...box, background: color || undefined, fontSize: num ? Math.round(size * (num.length > 2 ? 0.36 : 0.44)) : undefined }} aria-hidden="true">{num || (color ? "♪" : <Mark size={Math.round(size * 0.66)} className="reversed" />)}</span>
   );
 }
 
@@ -23,14 +25,16 @@ export function Art({ src, color, size = 48, label }: { src?: string | null; col
 export function SongRow({ s, number }: { s: Card; number?: number | null }) {
   const showLine = s.firstLine && cleanLine(s.firstLine).toLowerCase() !== s.title.toLowerCase();
   return (
-    <li className="songrow">
+    <li className={`songrow${number != null ? " numbered" : ""}`}>
       {number != null && <span className="num">{number}</span>}
       <Art src={s.image} color={s.color} label={s.label} />
       <Link to={`/song/${s.slug}`} className="songrow-text">
         <span className="songrow-title">{s.title}</span>
         <span className="songrow-sub">
           {showLine && <span className="fl">{cleanLine(s.firstLine)}</span>}
-          {s.label && number == null && <span className="lbl">{s.label}</span>}
+          {((s.label && number == null) || !!s.sources?.length) && (
+            <span className="rowmeta">{s.label && number == null && <span className="lbl">{s.label}</span>}<SourceIcons keys={s.sources} /></span>
+          )}
         </span>
       </Link>
       {s.playUrl && (

@@ -12,6 +12,8 @@
   --ink-3: #5a5e71;
   --link: #1f2a54;
   --on-navy: #faf6ee;
+  --mark-spine: #1f2a54;
+  --mark-accent: #c99a37;
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -21,6 +23,7 @@
   :root {
     --paper: #14161f; --card: #1a1d29; --card-2: #222636; --line: #2c3042;
     --ink: #ece8de; --ink-2: #d4cfc2; --ink-3: #a9a596; --link: #b9c6f0; --gold-ink: #d9b45f;
+    --mark-spine: #faf6ee;
   }
 }
 * { box-sizing: border-box; }
@@ -41,13 +44,20 @@ img { max-width: 100%; }
 /* Header */
 .top { position: sticky; top: 0; z-index: 50; background: rgba(250, 246, 238, .94); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
 .top-in { max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 10px 20px; }
-.brand { font: 600 25px/1 var(--font-display); color: var(--ink); text-decoration: none; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-.brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--navy); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; font-size: 17px; }
+/* Logo: measurements from the brand kit (mark 36, name 20, tagline 10.5; the gap after the mark is its clear space) */
+.brand { color: var(--ink); text-decoration: none; display: inline-flex; }
+.lockup { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.lockup .mark { width: 40px; height: 40px; }
+.lockup-text { display: flex; flex-direction: column; gap: 3px; }
+.wordmark { font: 600 22px/1 var(--font-display); }
+.tagline { font: 400 11.5px/1.2 var(--font-body); letter-spacing: .4px; color: var(--ink-3); }
+.mark { flex: none; display: block; }
+.mark.reversed { --mark-spine: #faf6ee; --mark-accent: #c99a37; }
 .topnav { display: flex; gap: 4px; }
 .topnav a { white-space: nowrap; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 15px; }
 .topnav a.active, .topnav a:hover { background: var(--card); color: var(--ink); }
 .searchbtn { margin-left: auto; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 8px; padding: 8px 12px; font: 500 15px var(--font-body); cursor: pointer; min-height: 40px; }
-@media (max-width: 560px) { .searchbtn span { display: none; } .topnav a { padding: 8px 6px; } .brand { font-size: 22px; } }
+@media (max-width: 560px) { .searchbtn span { display: none; } .topnav a { padding: 8px 6px; } .lockup .mark { width: 36px; height: 36px; } .wordmark { font-size: 20px; } .tagline { font-size: 10.5px; } }
 
 /* Page */
 .page { max-width: 960px; margin: 0 auto; padding: 18px 20px 24px; }
@@ -238,8 +248,6 @@ ul.plain li:last-child { border-bottom: 0; }
 .lyrics .voice { font: 500 13px var(--font-body); color: var(--ink-3); font-style: normal; }
 @media (max-width: 420px) {
   .top-in { gap: 8px; padding: 10px 12px; }
-  .brand { font-size: 20px; gap: 6px; }
-  .brand-mark { width: 26px; height: 26px; font-size: 15px; }
   .topnav { gap: 0; }
   .topnav a { padding: 8px 5px; font-size: 14px; }
   .searchbtn { padding: 8px 10px; }
@@ -479,3 +487,22 @@ body:has(.home) .top-in { max-width: 1120px; }
   .albumcard:hover > span:last-child { text-decoration: underline; }
 }
 .hs-field input { text-overflow: ellipsis; }
+
+/* Source icons: the small logo of the site a resource is on */
+.srcicon { flex: none; border-radius: 3px; object-fit: contain; }
+.srcicons { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.srcmore { font: 500 12px var(--font-mono); color: var(--ink-3); }
+.rowmeta { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.songrow-sub { align-items: center; }
+.numbered .songrow-sub { flex-wrap: nowrap; } /* long book lists: icons stay on the first line's row */
+.numbered .songrow-sub .fl { min-width: 0; }
+.resart { display: flex; align-items: center; gap: 12px; flex: none; position: relative; }
+.resart .srcicon { border-radius: 5px; }
+.btn .srcicon { vertical-align: -3px; }
+@media (max-width: 560px) { /* phones: a badge on the artwork leaves room for the title */
+  .resart .srcicon { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; padding: 2px; background: #fff; box-shadow: 0 0 0 1.5px var(--paper); }
+}
+@media (prefers-color-scheme: dark) { .srcicon { background: #fff; padding: 1px; } } /* some icons are dark on clear */
+.foot .brand { color: var(--ink); margin-bottom: 4px; }
+.page > .brand { margin: 0 0 24px; }
+@media (max-width: 374px) { .top .searchbtn { min-width: 44px; justify-content: center; } .top .searchbtn span { display: none; } } /* smallest phones: room for the logo */

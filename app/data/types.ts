@@ -5,7 +5,7 @@ export type Book = {
 };
 export type Resource = {
   id: number; source: string; type: string; title: string; artist: string | null; link: string;
-  embed: string | null; blocked: boolean; image: string | null; album: string | null; section: string;
+  embed: string | null; blocked: boolean; icon: string; image: string | null; album: string | null; section: string;
 };
 export type BookEntry = { bookKey: string; bookTitle: string; bookShort: string; number: number | null; page: number | null };
 export type Song = {
@@ -21,6 +21,6 @@ export type LyricLine = { line_no: number; part_no: number | null; voice: string
 export type LyricStep = { step_no: number; label: string | null; kind: string | null; name: string | null; voice: string | null; group_no: number | null; lines: LyricLine[] };
 export type Person = { id: number; slug: string; name: string; kind: string | null; bio: string | null; location: string | null; website: string | null };
 export type Album = { id: number; slug: string; title: string; type: string | null; year: number | null; description: string | null; label: string | null; spotify: string | null; cover: string | null; website: string | null; artist: string | null };
-export type InfoEntry = { id: number; kind: string; sort: number; yearLabel: string | null; title: string; subtitle: string | null; body: string | null; url: string | null; urlLabel: string | null; status: string | null };
+export type InfoEntry = { id: number; kind: string; sort: number; yearLabel: string | null; title: string; subtitle: string | null; body: string | null; url: string | null; urlLabel: string | null; status: string | null; icon: string | null };
 /** The small version of a song used in lists, cards and search. */
-export type Card = Pick<Song, "id" | "slug" | "title" | "firstLine" | "label" | "color" | "image" | "playUrl"> & { composers: string };
+export type Card = Pick<Song, "id" | "slug" | "title" | "firstLine" | "label" | "color" | "image" | "playUrl"> & { composers: string; sources?: string[] };

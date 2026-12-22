@@ -6,6 +6,7 @@ import { chapterOf, cleanLine, refSlug, TYPE_LABEL, trimText } from "../lib/form
 import { playItem, trackClick } from "../lib/play";
 import { SITE_URL } from "../site";
 import { Art, PlayIcon, SongRow } from "../components/SongRow";
+import { SourceIcon } from "../components/SourceIcon";
 import { JsonLd } from "../components/JsonLd";
 import { BiblePanel } from "../components/BiblePanel";
 import { ShareButton, rememberSong } from "../components/Live";
@@ -173,7 +174,7 @@ export default function SongPage() {
             <ul>
               {s.resources.filter((r) => r.section === sec).map((r) => (
                 <li key={r.id} className="resrow">
-                  <Art src={r.image} color={s.color} size={44} />
+                  <span className="resart"><Art src={r.image} color={s.color} size={44} /><SourceIcon k={r.icon} size={24} /></span>
                   <span className="restext">
                     <span className="restitle">{r.title}</span>
                     <span className="muted small">

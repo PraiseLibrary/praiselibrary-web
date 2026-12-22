@@ -1,6 +1,7 @@
 import { Link, useLoaderData } from "react-router";
 import { db } from "../data/db.server";
 import { seo } from "../lib/seo";
+import { SourceIcon } from "../components/SourceIcon";
 import { CONTACT } from "../config";
 
 // Content comes from the Supabase table "Info Entries" (kinds: principle, roadmap, source_site),
@@ -74,6 +75,7 @@ export default function About() {
           <ul className="songlist">
             {sources.map((s) => (
               <li key={s.id} className="songrow">
+                <SourceIcon k={s.icon || ""} size={24} />
                 <span className="songrow-text">
                   {s.url ? <a href={s.url} target="_blank" rel="noopener" className="songrow-title">{s.title}</a> : <span className="songrow-title">{s.title}</span>}
                   <span className="songrow-sub">{[s.subtitle, s.body].filter(Boolean).join(" · ")}</span>

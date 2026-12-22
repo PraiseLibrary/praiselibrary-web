@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bookKey, chapterOf, chapterOrder, cleanLine, list, refSlug } from "../lib/format";
+import { hostOf, keyOfHost, keyOfName, orderKeys, sourceKey } from "../lib/sources";
 import type { Album, Book, Card, InfoEntry, LyricStep, Person, Song } from "./types";
 export type { Album, Book, BookEntry, Card, InfoEntry, Person, Resource, Song } from "./types";
 
@@ -66,7 +67,7 @@ function load() {
     songById.get(r.song_id)!.resources.push({
       id: r.resource_id, source: r.source || "Link", type: r.resource_type || "Resource", title: r.title || r.resource_type || "Resource",
       artist: r.artist_name || r.channel_name, link: r.external_link!, embed: r.embed_blocked ? null : r.embed_url || null,
-      blocked: !!r.embed_blocked, image: r.image_url, album: r.album_title, section: r.section || "Listen",
+      blocked: !!r.embed_blocked, icon: sourceKey(r.source, r.external_link), image: r.image_url, album: r.album_title, section: r.section || "Listen",
     });
   }
   // Card artwork, as chosen by the database (same as the Bubble site): album art, then the song book's
@@ -128,15 +129,16 @@ function load() {
   const info: InfoEntry[] = read<RawInfo>("info").map((i) => ({
     id: Number(i.id), kind: i.kind, sort: Number(i.sort_order ?? 0), yearLabel: i.year_label, title: i.title, subtitle: i.subtitle,
     body: i.body, url: i.url, urlLabel: i.url_label, status: i.status || null,
+    icon: i.kind !== "source_site" ? null : keyOfName(i.title) || (i.url ? keyOfHost(hostOf(i.url)) : null),
   })).sort((a, b) => a.sort - b.sort);
 
   // Featured passages (By Bible) and whole-book links (book pages, e.g. a Spotify playlist of the book)
   const featured = read<{ ord: number; reference: string; bible_book: string; quote: string | null; song_count: number }>("featured")
     .map((f) => ({ reference: f.reference, book: f.bible_book, quote: f.quote, count: Number(f.song_count) || 0 }));
-  const bookLinks = new Map<number, { title: string; type: string; source: string; url: string }[]>();
+  const bookLinks = new Map<number, { title: string; type: string; source: string; url: string; icon: string }[]>();
   for (const l of read<{ book_id: number; title: string; link_type: string; source: string; external_link: string }>("book_links")) {
     if (!l.external_link) continue;
-    const list = bookLinks.get(l.book_id) || []; list.push({ title: l.title, type: l.link_type, source: l.source, url: l.external_link }); bookLinks.set(l.book_id, list);
+    const list = bookLinks.get(l.book_id) || []; list.push({ title: l.title, type: l.link_type, source: l.source, url: l.external_link, icon: sourceKey(l.source, l.external_link) }); bookLinks.set(l.book_id, list);
   }
 
   // Most popular first.
@@ -153,8 +155,11 @@ function load() {
 let cache: ReturnType<typeof load> | null = null;
 export const db = () => (cache ??= load());
 
+/** The sites a song can be heard on. Lyrics and sheet music are left out, as on the Bubble site. */
+const sourcesOf = (s: Song) => orderKeys(s.resources.filter((r) => r.section === "Listen").map((r) => r.icon));
+
 export function toCard(s: Song): Card {
-  return { id: s.id, slug: s.slug, title: s.title, firstLine: s.firstLine, label: s.label, color: s.color, image: s.image, playUrl: s.playUrl, composers: s.composers.join(", ") };
+  return { id: s.id, slug: s.slug, title: s.title, firstLine: s.firstLine, label: s.label, color: s.color, image: s.image, playUrl: s.playUrl, composers: s.composers.join(", "), sources: sourcesOf(s) };
 }
 
 export function bookEntries(key: string) {

@@ -4,6 +4,8 @@ import { breadcrumbLd, seo } from "../lib/seo";
 import { trimText } from "../lib/format";
 import { SITE_URL } from "../site";
 import { SongRow } from "../components/SongRow";
+import { SourceIcon } from "../components/SourceIcon";
+import { hostOf, keyOfHost } from "../lib/sources";
 import { JsonLd } from "../components/JsonLd";
 
 export function loader({ params }: { params: { slug?: string } }) {
@@ -46,8 +48,8 @@ export default function AlbumPage() {
           </p>
           {a.description && <p>{a.description}</p>}
           <p className="actions">
-            {a.spotify && <a className="btn ghost" href={a.spotify} target="_blank" rel="noopener">Open on Spotify</a>}
-            {a.website && <a className="btn ghost" href={a.website} target="_blank" rel="noopener">Album website</a>}
+            {a.spotify && <a className="btn ghost" href={a.spotify} target="_blank" rel="noopener"><SourceIcon k={keyOfHost(hostOf(a.spotify))} /> Open on Spotify</a>}
+            {a.website && <a className="btn ghost" href={a.website} target="_blank" rel="noopener"><SourceIcon k={keyOfHost(hostOf(a.website))} /> Album website</a>}
           </p>
         </div>
       </header>

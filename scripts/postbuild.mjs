@@ -4,6 +4,7 @@
 //  2. Writes sitemap.xml, robots.txt and llms.txt from the pages that were actually built.
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { orderKeys, sourceKey } from "../app/lib/sources.ts";
 
 const base = (process.env.BASE_PATH || "/").replace(/^\/|\/$/g, "");
 const SITE = (process.env.SITE_URL || "https://songs.praiselibrary.com").replace(/\/$/, "");
@@ -42,12 +43,14 @@ console.log(`postbuild: ${dataCopies} trailing-slash data files`);
 // 1c. Offline: list every app file for the service worker to save at install, and stamp the worker with a
 //     hash of that list so each deploy with new code installs a fresh worker (and drops the old files).
 {
-  const assets = readdirSync(join(client, "assets")).sort().map((f) => `assets/${f}`);
+  const files = (dir) => (existsSync(join(client, dir)) ? readdirSync(join(client, dir)).sort().map((f) => `${dir}/${f}`) : []);
+  const pictures = [...files("brand"), ...files("icons/sources").filter((f) => f.endsWith(".png"))].filter((f) => !f.endsWith("share.png"));
+  const assets = [...files("assets"), ...pictures];
   writeFileSync(join(client, "asset-list.json"), JSON.stringify(assets));
   const sw = join(client, "sw.js");
   if (existsSync(sw)) {
     const { createHash } = await import("node:crypto");
-    const build = createHash("sha256").update(assets.join("\n")).digest("hex").slice(0, 10);
+    const build = pictures.reduce((h, f) => h.update(readFileSync(join(client, f))), createHash("sha256").update(assets.join("\n"))).digest("hex").slice(0, 10);
     writeFileSync(sw, readFileSync(sw, "utf8").replace("__BUILD__", build));
     console.log(`postbuild: service worker build ${build}, ${assets.length} app files`);
   }
@@ -102,10 +105,16 @@ writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(r
     entries.get(sb.song_id).push(`${b.key}:${sb.song_number ?? ""}`);
   }
   const art = new Map(read("art").map((x) => [x.id, x.image_url]));
+  const sources = new Map(); // where each song can be heard (its source icons)
+  for (const r of read("resources")) {
+    if (r.section !== "Listen" || !r.external_link) continue;
+    if (!sources.has(r.song_id)) sources.set(r.song_id, []);
+    sources.get(r.song_id).push(sourceKey(r.source, r.external_link));
+  }
   const index = songsRaw.map((x) => {
     const c = cards.get(x.id) || {};
     return { i: x.id, s: x.slug, t: x.title, f: x.first_line || "", l: c.book_label || "", k: c.book_color || "", a: art.get(x.id) || "",
-      p: c.play_embed_url || "", n: x.composers || "", r: x.bible_references || "", h: x.themes || "", b: entries.get(x.id) || [] };
+      p: c.play_embed_url || "", n: x.composers || "", r: x.bible_references || "", h: x.themes || "", b: entries.get(x.id) || [], o: orderKeys(sources.get(x.id) || []).join(",") };
   });
   const books = bookRows.map((b) => ({ key: home.get(b.id)?.key, title: b.title, short: b.short_name || b.title }));
   writeFileSync(join(client, "search-index.json"), JSON.stringify({ books, songs: index }));

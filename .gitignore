@@ -6,3 +6,4 @@ build/
 *.log
 .DS_Store
 data/cache/
+public/icons/sources/

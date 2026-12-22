@@ -25,6 +25,7 @@ jobs:
       # Preview address. At cutover these change to "/" and the real domain, and NOINDEX is removed.
       BASE_PATH: /praiselibrary-web/
       SITE_URL: https://songs.praiselibrary.com
+      PREVIEW_URL: https://praiselibrary.github.io/praiselibrary-web # link-preview picture; remove at cutover
       NOINDEX: "1"
     steps:
       - uses: actions/checkout@v6

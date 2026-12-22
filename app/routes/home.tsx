@@ -90,7 +90,7 @@ export default function Home() {
       <JsonLd
         data={[
           { "@context": "https://schema.org", "@type": "WebSite", name: "Praise Library", alternateName: "Christadelphian Song Resources", url: SITE_URL + "/" },
-          { "@context": "https://schema.org", "@type": "Organization", name: "Praise Library", url: SITE_URL + "/", email: CONTACT },
+          { "@context": "https://schema.org", "@type": "Organization", name: "Praise Library", url: SITE_URL + "/", logo: `${SITE_URL}/brand/icon-512.png`, email: CONTACT },
           { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ]}
       />

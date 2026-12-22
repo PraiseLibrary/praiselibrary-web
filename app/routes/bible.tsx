@@ -4,7 +4,7 @@ import { Link, useLoaderData, useSearchParams } from "react-router";
 import { db } from "../data/db.server";
 import { seo } from "../lib/seo";
 import { CANON, bibleBookOf, refSlug } from "../lib/format";
-import { loadIndex } from "../lib/localSearch";
+import { entryToCard, loadIndex } from "../lib/localSearch";
 import { useHydrated } from "../lib/hydrated";
 import { Readings } from "../components/Live";
 import { SongRow } from "../components/SongRow";
@@ -116,7 +116,7 @@ function BookPanel({ book }: { book: BookData }) {
     loadIndex().then((idx) => setSongs(!idx ? [] : idx.songs
       .filter((e) => e.r.split(",").some((x) => names.includes(bibleBookOf(x.trim()))))
       .sort((a, b) => a.t.localeCompare(b.t, "en", { numeric: true }))
-      .map((e) => ({ id: e.i, slug: e.s, title: e.t, firstLine: e.f || null, label: e.l || null, color: e.k || null, image: e.a || null, playUrl: e.p || null, composers: e.n }))));
+      .map(entryToCard)));
   }, [book.name]);
   return (
     <section id="bible-book" className="card bookpanel">

@@ -17,6 +17,7 @@ import { initEmbedGuard } from "./player/embedguard";
 import { visitorId } from "./lib/play";
 import { useHydrated } from "./lib/hydrated";
 import { useRenamedRedirect } from "./lib/renamed";
+import { Logo } from "./components/Logo";
 import { SearchPopup } from "./components/SearchPopup";
 import { CONTACT } from "./config";
 import "./app.css";
@@ -24,9 +25,10 @@ import { usePageViews } from "./lib/analytics";
 
 export function links() {
   return [
-    { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.svg`, type: "image/svg+xml" },
+    { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.ico`, sizes: "32x32" },
+    { rel: "icon", href: `${import.meta.env.BASE_URL}brand/favicon.svg`, type: "image/svg+xml" },
     { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.webmanifest` },
-    { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}apple-touch-icon.png` },
+    { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}brand/apple-touch-icon.png` },
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     {
@@ -123,7 +125,7 @@ export default function App() {
       <header className="top">
         <div className="top-in">
           <Link to="/" className="brand" aria-label="Praise Library home">
-            <span className="brand-mark" aria-hidden="true">♪</span> Praise Library
+            <Logo />
           </Link>
           <nav className="topnav" aria-label="Main">
             <NavLink to="/songs">Songs</NavLink>
@@ -187,6 +189,7 @@ function InstallButton() {
 function Footer() {
   return (
     <footer className="foot">
+      <Link to="/" className="brand" aria-label="Praise Library home"><Logo /></Link>
       <p>
         Praise Library is a free, community-run library of Christadelphian song resources. It links to recordings,
         backing tracks, sheet music and lyrics hosted by their owners; it does not host audio.
@@ -212,6 +215,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   if (offline && !notFound) {
     return (
       <main className="page">
+        <p className="brand"><Logo /></p>
         <title>Offline | Praise Library</title>
         <h1>You're offline</h1>
         <p className="muted">This page hasn't been saved on this device yet. Pages you've opened before, the book lists and All songs still work without a signal.</p>
@@ -221,6 +225,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   }
   return (
     <main className="page">
+      <p className="brand"><Logo /></p>
       <title>{notFound ? "Page not found | Praise Library" : "Something went wrong | Praise Library"}</title>
       <meta name="robots" content="noindex" />
       <h1>{notFound ? "We couldn't find that page" : "Something went wrong"}</h1>

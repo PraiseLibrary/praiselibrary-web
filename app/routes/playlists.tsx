@@ -7,6 +7,8 @@ import { createList, deleteList, fillDetails, itemKey, moveItem, removeItem, ren
 import { playQueue, toQueueItem } from "../lib/queue";
 import { PLAYLIST_NOTICE } from "../components/AddToPlaylist";
 import { RecentlyViewed } from "../components/Live";
+import { SourceIcon } from "../components/SourceIcon";
+import { keyOfName } from "../lib/sources";
 import { Art, PlayIcon } from "../components/SongRow";
 
 export function meta() {
@@ -95,7 +97,7 @@ function OpenList({ list, onDeleted }: { list: PList; onDeleted: () => void }) {
               {it.g ? (
                 <Link to={`/song/${it.g}`} className="songrow-text">
                   <span className="songrow-title">{it.ti || "Song"}</span>
-                  <span className="songrow-sub">{[it.l, it.r && it.d ? `Recording: ${cleanLine(it.d)}` : null].filter(Boolean).join(" · ")}</span>
+                  <span className="songrow-sub">{it.r && it.d && <SourceIcon k={keyOfName(it.d.split(" · ")[0])} />}{[it.l, it.r && it.d ? `Recording: ${cleanLine(it.d)}` : null].filter(Boolean).join(" · ")}</span>
                 </Link>
               ) : (
                 <span className="songrow-text muted">Loading…</span>

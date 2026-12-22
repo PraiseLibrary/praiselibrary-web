@@ -5,6 +5,7 @@ import { breadcrumbLd, seo } from "../lib/seo";
 import { trimText } from "../lib/format";
 import { SITE_URL } from "../site";
 import { SongRow } from "../components/SongRow";
+import { SourceIcon } from "../components/SourceIcon";
 import { JsonLd } from "../components/JsonLd";
 
 export function loader({ params }: { params: { key?: string } }) {
@@ -79,6 +80,7 @@ export default function BookPage() {
               const embed = l.url.match(/open\.spotify\.com\/(?:embed\/)?((?:album|playlist)\/[A-Za-z0-9]+)/);
               return (
                 <li key={l.url} className="resrow">
+                  <SourceIcon k={l.icon} size={24} />
                   <span className="restext"><span className="restitle">{l.title}</span><span className="muted small">{l.source} · {l.type}</span></span>
                   {embed && (
                     <button type="button" className="btn primary sq" aria-label={`Play ${l.title}`}
