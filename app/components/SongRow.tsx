@@ -42,6 +42,7 @@ export function SongRow({ s, number }: { s: Card; number?: number | null }) {
           type="button"
           className="iconbtn"
           aria-label={`Play ${s.title}`}
+          data-warm={s.playUrl}
           onClick={() => playItem({ songId: s.id, slug: s.slug, title: s.title, composers: s.composers, label: s.label, url: s.playUrl! })}
         >
           <PlayIcon />

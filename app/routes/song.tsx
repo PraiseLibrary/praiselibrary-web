@@ -4,6 +4,7 @@ import { db, fullName, isGreenHymn, neighbours, relatedByChapter, type Resource 
 import { breadcrumbLd, seo } from "../lib/seo";
 import { chapterOf, cleanLine, refSlug, TYPE_LABEL, trimText } from "../lib/format";
 import { playItem, trackClick } from "../lib/play";
+import { warm } from "../lib/warmup";
 import { SITE_URL } from "../site";
 import { Art, PlayIcon, SongRow } from "../components/SongRow";
 import { SourceIcon } from "../components/SourceIcon";
@@ -56,6 +57,8 @@ export default function SongPage() {
   useEffect(() => {
     rememberSong({ id: s.id, slug: s.slug, title: s.title, firstLine: s.firstLine, label: s.label, color: s.color, image: s.image, playUrl: s.playUrl, composers });
   }, [s.id]);
+  // Play is the usual next tap on a song page.
+  useEffect(() => warm(main?.embed), [s.id]);
   const recordings = s.resources.filter((r) => ["Official Recording", "Video"].includes(r.type)).slice(0, 10);
 
   return (
@@ -105,7 +108,7 @@ export default function SongPage() {
           {composers && <p className="muted"><Composers s={s} /></p>}
           <p className="actions">
             {main && (
-              <button type="button" className="btn primary" onClick={() => play(main)}>
+              <button type="button" className="btn primary" data-warm={main.embed} onClick={() => play(main)}>
                 <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
               </button>
             )}
@@ -183,7 +186,7 @@ export default function SongPage() {
                     </span>
                   </span>
                   {r.embed && (
-                    <button type="button" className="iconbtn" aria-label={`Play ${r.source} ${r.type}`} onClick={() => play(r)}>
+                    <button type="button" className="iconbtn" aria-label={`Play ${r.source} ${r.type}`} data-warm={r.embed} onClick={() => play(r)}>
                       <PlayIcon />
                     </button>
                   )}

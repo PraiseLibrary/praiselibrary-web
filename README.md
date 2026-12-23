@@ -29,6 +29,10 @@ npm run build           # pre-render every page into build/client, plus sitemap.
 ```
 Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy-pages.yml`).
 
+## Faster starts
+Play buttons carry `data-warm="<address>"`; `app/lib/warmup.ts` connects to that host on hover, touch or focus.
+Add the attribute to any new Play button.
+
 ## Addresses (must not change)
 `/song/<slug>/`, `/books/<key>/`, `/bible/<chapter>/`, `/bible/`, `/songs/`, `/`. Slugs never change once public.
 Albums and composers: `/albums/<id>-<name>/`, `/composers/<id>-<name>/`. The id is what counts: if a name is corrected,

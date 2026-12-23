@@ -83,7 +83,7 @@ export default function BookPage() {
                   <SourceIcon k={l.icon} size={24} />
                   <span className="restext"><span className="restitle">{l.title}</span><span className="muted small">{l.source} · {l.type}</span></span>
                   {embed && (
-                    <button type="button" className="btn primary sq" aria-label={`Play ${l.title}`}
+                    <button type="button" className="btn primary sq" aria-label={`Play ${l.title}`} data-warm="https://open.spotify.com/"
                       onClick={() => window.CMPlayer?.load({ url: `https://open.spotify.com/embed/${embed[1]}`, title: b.title, sub: `${l.source} ${l.type.toLowerCase()}`, href: `/books/${b.key}/` })}>
                       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z" fill="currentColor" /></svg>
                     </button>

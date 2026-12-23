@@ -41,7 +41,7 @@ export default function Playlists() {
                 <span className="songrow-sub">{l.s.length} song{l.s.length === 1 ? "" : "s"}</span>
               </button>
               {l.s.some((x) => toQueueItem(x)) && (
-                <button type="button" className="iconbtn" aria-label={`Play ${l.n}`} onClick={() => playQueue(l.s)}><PlayIcon /></button>
+                <button type="button" className="iconbtn" aria-label={`Play ${l.n}`} data-warm={l.s.map(toQueueItem).find(Boolean)?.url} onClick={() => playQueue(l.s)}><PlayIcon /></button>
               )}
             </li>
           ))}
@@ -105,7 +105,7 @@ function OpenList({ list, onDeleted }: { list: PList; onDeleted: () => void }) {
               <span className="rowbtns">
                 <button type="button" className="iconbtn ghost small-icon" aria-label="Move up" disabled={i === 0} onClick={() => moveItem(list.id, k, -1)}>↑</button>
                 <button type="button" className="iconbtn ghost small-icon" aria-label="Move down" disabled={i === list.s.length - 1} onClick={() => moveItem(list.id, k, 1)}>↓</button>
-                {toQueueItem(it) && <button type="button" className="iconbtn" aria-label={`Play ${it.ti || "song"}`} onClick={() => playQueue(list.s, i)}><PlayIcon /></button>}
+                {toQueueItem(it) && <button type="button" className="iconbtn" aria-label={`Play ${it.ti || "song"}`} data-warm={toQueueItem(it)!.url} onClick={() => playQueue(list.s, i)}><PlayIcon /></button>}
                 <button type="button" className="iconbtn ghost small-icon" aria-label={`Remove ${it.ti || "song"}`} onClick={() => removeItem(list.id, k)}>✕</button>
               </span>
             </li>

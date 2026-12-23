@@ -13,6 +13,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { initPlayer } from "./player/cmplayer";
+import { initWarmup } from "./lib/warmup";
 import { initEmbedGuard } from "./player/embedguard";
 import { visitorId } from "./lib/play";
 import { useHydrated } from "./lib/hydrated";
@@ -81,6 +82,9 @@ export default function App() {
     initEmbedGuard(visitorId);
     if (P) P.onOpen = (item: { href?: string } | null) => { if (item?.href) navigate(item.href); };
   }, [navigate]);
+
+  // Connect to a recording's host as soon as someone reaches for its Play button.
+  useEffect(() => initWarmup(), []);
 
   // Installable app and offline use (see public/sw.js). Not in development, where it would cache stale code.
   useEffect(() => {

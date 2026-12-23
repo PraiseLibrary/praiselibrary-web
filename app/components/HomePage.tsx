@@ -129,7 +129,7 @@ function SongOfDay({ d, t }: { d: HomeData; t: T }) {
         {line && <p className="sod-line">“{line}”</p>}
         {book && <p className="sod-meta">{book}{num ? ` #${num}` : ""}{s.refs ? `, ${s.refs}` : ""}</p>}
         <p className="sod-actions">
-          {s.playUrl && <button type="button" className="btn primary" onClick={() => play(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
+          {s.playUrl && <button type="button" className="btn primary" data-warm={s.playUrl} onClick={() => play(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
           {t["Open song button"] && <Link className="btn ghost" to={`/song/${s.slug}`}>{t["Open song button"]}</Link>}
           {t["Another song button"] && <button type="button" className="linkbtn sod-next" onClick={next}>↻ {t["Another song button"]}</button>}
         </p>

@@ -18,7 +18,7 @@ export function Cover({ s, size, eager }: { s: Card; size?: number; eager?: bool
   const { book, num } = splitLabel(s.label);
   const style = size ? { width: size, height: size } : undefined;
   if (s.image && !failed) {
-    return <img ref={img} className="scover" src={s.image} alt="" style={style} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(true)} />;
+    return <img ref={img} className="scover" src={s.image} alt="" style={style} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" onError={() => setFailed(true)} />;
   }
   return (
     <span className="scover scover-made" style={{ ...style, ["--c" as string]: s.color || "#1f2a54" }} aria-hidden="true">
