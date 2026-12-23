@@ -8,6 +8,7 @@
  * so page changes cannot rebuild its iframe. Pages talk to it only through window.CMPlayer.
  * Colours and fonts use the old Bubble style-variable names with the design-token hex values
  * as fallbacks; app/app.css defines nothing for them, so the fallbacks apply.
+ * The "dock" mode (Song for the day in its card on Home) is added by dock.ts; its styles are in app.css.
  * Playlist hooks kept from the Bubble version: P.qBtns, P.onQ, P.onLoad, P.afterLoad, P.onEnded.
  */
 export function initPlayer() {
@@ -149,6 +150,8 @@ function render() {
  el.setAttribute('data-mode', m); el.setAttribute('data-playing', P.playing ? 'true' : 'false'); el.setAttribute('data-q', q ? 'on' : 'off');
  bd.classList.toggle('on', m === 'expanded');
 }
+/* used by dock.ts: carry on if paused (sources the page can control) */
+P.resume = function () { if (canControl() && !P.playing) { P.playing = true; send('play'); render(); } };
 P.rerender = function () { if (!el.hidden) render(); };
 function setMode(m) {
  if (m === 'expanded' && el.getAttribute('data-kind') !== 'video') m = 'card';
@@ -237,7 +240,7 @@ P.load = function (D) {
   el.setAttribute('data-kind', kd[0]); el.setAttribute('data-src', kd[1]);
   if (!reused) {
    el.style.setProperty('--ar', '16 / 9'); el.style.setProperty('--ah', AH[kd[1]] || '96px');
-   if (kd[1] === 'file') { media.innerHTML = '<audio controls autoplay preload="auto"></audio>'; media.firstChild.src = D.url; media.firstChild.addEventListener('ended', ended); media.firstChild.addEventListener('play', function () { setPlaying(true); }); media.firstChild.addEventListener('pause', function () { if (!media.firstChild.ended) setPlaying(false); }); }
+   if (kd[1] === 'file') { media.innerHTML = '<audio controls autoplay preload="auto"></audio>'; media.firstChild.src = D.url; media.firstChild.addEventListener('ended', ended); media.firstChild.addEventListener('play', function () { setPlaying(true); }); media.firstChild.addEventListener('pause', function (e) { if (P.url && !e.target.ended) setPlaying(false); }); }
    else {
     var f = document.createElement('iframe');
     f.src = enhance(D.url, kd[1]); f.title = (D.title || 'Song') + ' – ' + kd[2] + ' player';

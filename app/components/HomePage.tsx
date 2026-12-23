@@ -7,7 +7,8 @@ import type { Card } from "../data/types";
 import { cleanLine } from "../lib/format";
 import { useSongSearch } from "../lib/useSongSearch";
 import { useHomeRows } from "./Live";
-import { Cover, play, RowHead, splitLabel } from "./Cover";
+import { Cover, RowHead, splitLabel } from "./Cover";
+import { DayPlayer, playDay } from "./DayPlayer";
 import { Art, PlayIcon, SongRow } from "./SongRow";
 import { SearchResults } from "./SearchPopup";
 
@@ -122,14 +123,14 @@ function SongOfDay({ d, t }: { d: HomeData; t: T }) {
   const { book, num } = splitLabel(s.label);
   return (
     <section className="sod" aria-label={t["Song for the day title"] || "Song for the day"}>
-      <div className="sod-art"><Cover s={s} eager /></div>
+      <div className="sod-art">{s.playUrl ? <DayPlayer key={s.id} s={s} /> : <Cover s={s} eager />}</div>
       <div className="sod-text">
         {t["Song for the day title"] && <h2 className="sod-h">{t["Song for the day title"]}</h2>}
         <Link to={`/song/${s.slug}`} className="sod-title">{s.title}</Link>
         {line && <p className="sod-line">“{line}”</p>}
         {book && <p className="sod-meta">{book}{num ? ` #${num}` : ""}{s.refs ? `, ${s.refs}` : ""}</p>}
         <p className="sod-actions">
-          {s.playUrl && <button type="button" className="btn primary" data-warm={s.playUrl} onClick={() => play(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
+          {s.playUrl && <button type="button" className="btn primary" data-warm={s.playUrl} onClick={() => playDay(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
           {t["Open song button"] && <Link className="btn ghost" to={`/song/${s.slug}`}>{t["Open song button"]}</Link>}
           {t["Another song button"] && <button type="button" className="linkbtn sod-next" onClick={next}>↻ {t["Another song button"]}</button>}
         </p>

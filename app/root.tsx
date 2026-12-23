@@ -14,6 +14,7 @@ import {
 } from "react-router";
 import { initPlayer } from "./player/cmplayer";
 import { initWarmup } from "./lib/warmup";
+import { initDock } from "./player/dock";
 import { initEmbedGuard } from "./player/embedguard";
 import { visitorId } from "./lib/play";
 import { useHydrated } from "./lib/hydrated";
@@ -79,6 +80,7 @@ export default function App() {
   // can rebuild it. "Open song page" in the player navigates inside the site.
   useEffect(() => {
     const P = initPlayer();
+    initDock();
     initEmbedGuard(visitorId);
     if (P) P.onOpen = (item: { href?: string } | null) => { if (item?.href) navigate(item.href); };
   }, [navigate]);
