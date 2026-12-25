@@ -7,6 +7,7 @@ import { createList, deleteList, fillDetails, itemKey, moveItem, removeItem, ren
 import { loadPicks, playQueue, toQueueItem } from "../lib/queue";
 import { PLAYLIST_NOTICE } from "../components/AddToPlaylist";
 import { RecentlyViewed } from "../components/Live";
+import { ExportPlaylist } from "../components/ExportPlaylist";
 import { SourceIcon } from "../components/SourceIcon";
 import { keyOfName } from "../lib/sources";
 import { Art, PlayIcon } from "../components/SongRow";
@@ -114,6 +115,7 @@ function OpenList({ list, onDeleted }: { list: PList; onDeleted: () => void }) {
           );
         })}
       </ul>
+      <ExportPlaylist list={list} />
     </section>
   );
 }

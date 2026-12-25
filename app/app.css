@@ -557,3 +557,6 @@ body:has(.home) .top-in { max-width: 1120px; }
 body:has(.a2hs) { padding-bottom: 190px; }
 body:has(.cmp:not([hidden], [data-mode="dock"])) .a2hs { display: none; }
 .btn.install-btn { white-space: normal; text-align: left; }
+.export h3 { font-size: 20px; margin: 16px 0 4px; }
+.export .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.export textarea { width: 100%; font: 12px var(--font-mono); resize: vertical; }

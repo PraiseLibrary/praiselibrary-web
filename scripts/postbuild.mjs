@@ -6,6 +6,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, stat
 import { join, relative } from "node:path";
 import { orderKeys, sourceKey } from "../app/lib/sources.ts";
 import { playlistPicks } from "../app/lib/playlistPick.ts";
+import { exportData } from "../app/lib/exportData.ts";
 
 const base = (process.env.BASE_PATH || "/").replace(/^\/|\/$/g, "");
 const SITE = (process.env.SITE_URL || "https://songs.praiselibrary.com").replace(/\/$/, "");
@@ -123,6 +124,9 @@ writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(r
 
 // The recording each song plays in a playlist (see app/lib/playlistPick.ts).
 writeFileSync(join(client, "playlist-picks.json"), JSON.stringify(playlistPicks(read("resources"))));
+
+// Names and Spotify tracks for copying a playlist to another service (see app/lib/exportData.ts).
+writeFileSync(join(client, "playlist-export.json"), JSON.stringify(exportData(read("resources"), read("songs"), read("song_albums"))));
 
 // Album and composer addresses are "<id>-<name>". If a name is corrected, old links 404; the 404 page
 // looks the id up here and moves the visitor to the current address.
