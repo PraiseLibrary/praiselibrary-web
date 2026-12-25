@@ -14,6 +14,7 @@ import { ShareButton, rememberSong } from "../components/Live";
 import { AddToPlaylist } from "../components/AddToPlaylist";
 import { Lyrics } from "../components/Lyrics";
 import type { PItem } from "../lib/playlists";
+import { PLAYLIST_TYPES } from "../lib/playlistPick";
 
 export function loader({ params }: { params: { slug?: string } }) {
   const s = db().songBySlug.get(params.slug ?? "");
@@ -52,6 +53,8 @@ export default function SongPage() {
   const composers = s.composers.join(", ");
   const play = (r: Resource) => playItem({ songId: s.id, slug: s.slug, title: s.title, composers, label: s.label, url: r.embed!, resourceId: r.id });
   const sections = [...new Set(s.resources.map((r) => r.section))];
+  // The whole song can go on a playlist only if there is a recording a playlist would play.
+  const canList = s.resources.some((r) => r.section === "Listen" && r.embed && PLAYLIST_TYPES.includes(r.type));
   const base: PItem = { s: s.id, g: s.slug, ti: s.title, l: s.label, i: s.image, c: composers };
   const songItem: PItem = { ...base, pu: s.playUrl };
   useEffect(() => {
@@ -112,8 +115,7 @@ export default function SongPage() {
                 <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
               </button>
             )}
-            {/* Any song can go on a playlist (e.g. to plan a meeting), even with nothing to play here. */}
-            <AddToPlaylist item={songItem} what={`“${s.title}”`} />
+            {canList && <AddToPlaylist item={songItem} what={`“${s.title}”`} />}
             <ShareButton title={s.title} text={`${s.title}${s.label ? ` (${s.label})` : ""} on Praise Library`} />
           </p>
         </div>
@@ -190,7 +192,7 @@ export default function SongPage() {
                       <PlayIcon />
                     </button>
                   )}
-                  {r.embed && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
+                  {r.embed && r.section === "Listen" && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
                   <a href={r.link} target="_blank" rel="noopener" className="iconbtn ghost" aria-label={`Open on ${r.source}`} onClick={() => trackClick(s.id, r.id)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
                   </a>

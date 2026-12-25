@@ -4,7 +4,7 @@ import { seo } from "../lib/seo";
 import { cleanLine } from "../lib/format";
 import { rpc } from "../lib/supabase";
 import { createList, deleteList, fillDetails, itemKey, moveItem, removeItem, renameList, storageBlocked, useLists, type PItem, type PList } from "../lib/playlists";
-import { loadPicks, playQueue, toQueueItem } from "../lib/queue";
+import { loadPicks, picksReady, playQueue, toQueueItem } from "../lib/queue";
 import { PLAYLIST_NOTICE } from "../components/AddToPlaylist";
 import { RecentlyViewed } from "../components/Live";
 import { ExportPlaylist } from "../components/ExportPlaylist";
@@ -33,7 +33,7 @@ export default function Playlists() {
         <button className="btn" type="submit">Create</button>
       </form>
       {lists.length === 0 ? (
-        <p className="muted">No playlists yet. On any song page, use <strong>+ Playlist</strong> to start one.</p>
+        <p className="muted">No playlists yet. On a song page with a recording, use <strong>+ Playlist</strong> to start one.</p>
       ) : (
         <ul className="songlist">
           {lists.map((l) => (
@@ -90,7 +90,7 @@ function OpenList({ list, onDeleted }: { list: PList; onDeleted: () => void }) {
           <button type="button" className="linkbtn" onClick={() => { if (confirmDelete(list.n)) { deleteList(list.id); onDeleted(); } }}>Delete</button>
         </span>
       </div>
-      {list.s.length === 0 && <p className="muted">Empty. Add songs from any song page.</p>}
+      {list.s.length === 0 && <p className="muted">Empty. Add songs from their song pages.</p>}
       <ul className="songlist">
         {list.s.map((it, i) => {
           const k = itemKey(it);
@@ -100,7 +100,7 @@ function OpenList({ list, onDeleted }: { list: PList; onDeleted: () => void }) {
               {it.g ? (
                 <Link to={`/song/${it.g}`} className="songrow-text">
                   <span className="songrow-title">{it.ti || "Song"}</span>
-                  <span className="songrow-sub">{it.r && it.d && <SourceIcon k={keyOfName(it.d.split(" · ")[0])} />}{[it.l, it.r && it.d ? `Recording: ${cleanLine(it.d)}` : null].filter(Boolean).join(" · ")}</span>
+                  <span className="songrow-sub">{it.r && it.d && <SourceIcon k={keyOfName(it.d.split(" · ")[0])} />}{[it.l, it.r && it.d ? `Recording: ${cleanLine(it.d)}` : null, picksReady() && !toQueueItem(it) ? "No recording to play" : null].filter(Boolean).join(" · ")}</span>
                 </Link>
               ) : (
                 <span className="songrow-text muted">Loading…</span>

@@ -20,18 +20,22 @@ function player() { return typeof window !== "undefined" ? (window.CMPlayer as a
 type Picks = Record<string, [string, number]>;
 let picks: Picks = {};
 let loading: Promise<void> | null = null;
+let ready = false;
+/** True once the list of recordings has arrived, so "nothing to play" can be trusted. */
+export const picksReady = () => ready;
 export function loadPicks() {
   loading ??= fetch(`${import.meta.env.BASE_URL}playlist-picks.json`)
     .then((r) => (r.ok ? r.json() : Promise.reject()))
-    .then((p: Picks) => { picks = p; })
+    .then((p: Picks) => { picks = p; ready = true; })
     .catch(() => { loading = null; });
   return loading;
 }
 
 export function toQueueItem(it: PItem): QItem | null {
-  // A recording added by itself plays as chosen; a whole song plays the best one for a playlist.
+  // A recording added by itself plays as chosen; a whole song plays its sung recording, if it has one.
+  // (Not the song's stored default, it.pu: that can be a backing track.)
   const pick = it.r ? undefined : picks[it.s];
-  const url = it.u || pick?.[0] || it.pu;
+  const url = it.u || pick?.[0];
   if (!url || !it.g) return null;
   return { url, songId: it.s, slug: it.g, title: it.ti || "Song", composers: it.c, label: it.l ?? null, resourceId: it.r ?? pick?.[1] };
 }

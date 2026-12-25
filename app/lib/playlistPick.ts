@@ -1,5 +1,6 @@
-// Which recording a playlist plays for a "whole song" item: one that plays the full song and lets the
-// queue move on by itself where possible. (A recording someone added by itself is left as chosen.)
+// Which recording a playlist plays for a "whole song" item. Only sung recordings are chosen: official
+// recordings first, then videos. Backing, piano-only, instrumental and vocal-part tracks are never picked
+// (someone can still add one of those to a playlist by itself, and it plays as chosen).
 // Used at build time by scripts/postbuild.mjs, so it must stay plain TypeScript with no imports.
 
 // Best first. The first four report when a song ends, so the next one starts by itself.
@@ -14,16 +15,16 @@ const HOSTS: [RegExp, number][] = [
   [/music\.apple\.com/i, 7],
 ];
 const PREVIEW = 6;
-const SUNG = ["Official Recording", "Video"];
-const ACCOMPANIMENT = ["Instrumental", "Piano Only Track", "Backing Track"];
+// In order of preference. A song with none of these can't be added to a playlist as a whole song.
+export const PLAYLIST_TYPES = ["Official Recording", "Video"];
 
 type Recording = { resource_id: number; song_id: number; resource_type: string | null; embed_url: string | null; embed_blocked: boolean | null; section: string | null; source_rank: number | null };
 
 const hostRank = (url: string) => HOSTS.find(([re]) => re.test(url))?.[1] ?? PREVIEW - 0.5;
-// A full song beats a preview, then singing beats accompaniment, then the easiest site to follow on from.
+// A full song beats a preview, then an official recording beats a video, then the easiest site to follow on from.
 const score = (r: Recording) => {
   const host = hostRank(r.embed_url!);
-  const type = SUNG.includes(r.resource_type || "") ? 0 : ACCOMPANIMENT.includes(r.resource_type || "") ? 1 : 2;
+  const type = PLAYLIST_TYPES.indexOf(r.resource_type!);
   return (host >= PREVIEW ? 1000 : 0) + type * 100 + host * 10 + Math.min(r.source_rank ?? 9, 9);
 };
 
@@ -31,7 +32,7 @@ const score = (r: Recording) => {
 export function playlistPicks(recordings: Recording[]): Record<number, [string, number]> {
   const best: Record<number, [number, Recording]> = {};
   for (const r of recordings) {
-    if (r.section !== "Listen" || !r.embed_url || r.embed_blocked) continue;
+    if (r.section !== "Listen" || !r.embed_url || r.embed_blocked || !PLAYLIST_TYPES.includes(r.resource_type || "")) continue;
     const s = score(r), had = best[r.song_id];
     if (!had || s < had[0] || (s === had[0] && r.resource_id < had[1].resource_id)) best[r.song_id] = [s, r];
   }
