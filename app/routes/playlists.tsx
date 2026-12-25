@@ -4,7 +4,7 @@ import { seo } from "../lib/seo";
 import { cleanLine } from "../lib/format";
 import { rpc } from "../lib/supabase";
 import { createList, deleteList, fillDetails, itemKey, moveItem, removeItem, renameList, storageBlocked, useLists, type PItem, type PList } from "../lib/playlists";
-import { playQueue, toQueueItem } from "../lib/queue";
+import { loadPicks, playQueue, toQueueItem } from "../lib/queue";
 import { PLAYLIST_NOTICE } from "../components/AddToPlaylist";
 import { RecentlyViewed } from "../components/Live";
 import { SourceIcon } from "../components/SourceIcon";
@@ -20,6 +20,8 @@ export default function Playlists() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const open = lists.find((l) => l.id === openId) || null;
+  const [, setPicked] = useState(false); // redraw once the playlist recordings are known
+  useEffect(() => { loadPicks().then(() => setPicked(true)); }, []);
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Praise Library</Link> › <span aria-current="page">Playlists</span></nav>

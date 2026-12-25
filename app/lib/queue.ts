@@ -15,10 +15,25 @@ const NO_END = new Set(["drive", "apple", "bc"]);
 
 function player() { return typeof window !== "undefined" ? (window.CMPlayer as any) : null; }
 
+// The best recording for each song in a playlist, built daily (playlist-picks.json). Fetched ahead of
+// time because Play has to start within the tap, or phones block the sound.
+type Picks = Record<string, [string, number]>;
+let picks: Picks = {};
+let loading: Promise<void> | null = null;
+export function loadPicks() {
+  loading ??= fetch(`${import.meta.env.BASE_URL}playlist-picks.json`)
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((p: Picks) => { picks = p; })
+    .catch(() => { loading = null; });
+  return loading;
+}
+
 export function toQueueItem(it: PItem): QItem | null {
-  const url = it.u || it.pu;
+  // A recording added by itself plays as chosen; a whole song plays the best one for a playlist.
+  const pick = it.r ? undefined : picks[it.s];
+  const url = it.u || pick?.[0] || it.pu;
   if (!url || !it.g) return null;
-  return { url, songId: it.s, slug: it.g, title: it.ti || "Song", composers: it.c, label: it.l ?? null, resourceId: it.r };
+  return { url, songId: it.s, slug: it.g, title: it.ti || "Song", composers: it.c, label: it.l ?? null, resourceId: it.r ?? pick?.[1] };
 }
 
 function hook() {
