@@ -542,3 +542,18 @@ body:has(.home) .top-in { max-width: 1120px; }
 .cmp.cmp[data-mode="dock"] .cmp-btns::before { content: "Minimise to keep listening"; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px var(--font-body); color: #c4baa0; }
 .day, .day-slot { scroll-margin: 84px 0 24px; }
 @media (max-width: 767px) { .day, .day-slot { scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* "Add to home screen" banner (phones and tablets). Sits above the tab bar; steps aside while the player is open. */
+.a2hs { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 8100; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); animation: a2hs-in .25s ease-out; }
+.a2hs .mark { width: 36px; height: 36px; }
+.a2hs-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.3; }
+.a2hs-text span { color: var(--ink-3); font-size: 13px; }
+.a2hs-text svg { vertical-align: -2px; }
+.a2hs .btn.primary { margin-top: 0; }
+.a2hs-x { flex: none; width: 40px; height: 44px; border: 0; background: transparent; color: var(--ink-3); font: 400 24px/1 var(--font-body); cursor: pointer; }
+@keyframes a2hs-in { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .a2hs { animation: none; } }
+@media (max-width: 767px) { .a2hs { bottom: calc(68px + env(safe-area-inset-bottom)); } }
+body:has(.a2hs) { padding-bottom: 190px; }
+body:has(.cmp:not([hidden], [data-mode="dock"])) .a2hs { display: none; }
+.btn.install-btn { white-space: normal; text-align: left; }

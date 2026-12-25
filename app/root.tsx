@@ -21,6 +21,8 @@ import { useHydrated } from "./lib/hydrated";
 import { useRenamedRedirect } from "./lib/renamed";
 import { Logo } from "./components/Logo";
 import { SearchPopup } from "./components/SearchPopup";
+import { InstallBanner } from "./components/InstallBanner";
+import { promptInstall, useInstall } from "./lib/install";
 import { CONTACT } from "./config";
 import "./app.css";
 import { usePageViews } from "./lib/analytics";
@@ -150,6 +152,7 @@ export default function App() {
       </main>
       <Footer />
       <TabBar />
+      <InstallBanner />
       {searchOpen && <SearchPopup onClose={closeSearch} />}
     </>
   );
@@ -177,18 +180,9 @@ function TabBar() {
 }
 
 function InstallButton() {
-  const [prompt, setPrompt] = useState<any>(null);
-  const [ios, setIos] = useState(false);
-  useEffect(() => {
-    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
-    if (standalone) return;
-    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-    const h = (e: Event) => { e.preventDefault(); setPrompt(e); };
-    window.addEventListener("beforeinstallprompt", h);
-    return () => window.removeEventListener("beforeinstallprompt", h);
-  }, []);
-  if (prompt) return <button type="button" className="btn ghost" onClick={() => { prompt.prompt(); setPrompt(null); }}>Add Praise Library to your home screen</button>;
-  if (ios) return <p className="muted small">On iPhone: tap Share, then “Add to Home Screen” to keep Praise Library on your phone. It works with a weak signal.</p>;
+  const mode = useInstall();
+  if (mode === "prompt") return <button type="button" className="btn ghost install-btn" onClick={() => { promptInstall(); }}>Add Praise Library to your home screen</button>;
+  if (mode === "ios") return <p className="muted small">On iPhone or iPad: tap Share, then “Add to Home Screen” to keep Praise Library on your device. It works with a weak signal.</p>;
   return null;
 }
 
