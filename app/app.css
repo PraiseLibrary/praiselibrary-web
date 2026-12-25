@@ -350,6 +350,19 @@ ul.plain li:last-child { border-bottom: 0; }
 }
 .bookpanel { scroll-margin-top: 70px; }
 .bookpanel h2 { margin: 0; }
+/* By Bible book panel: jump row, then a heading per chapter that stays under the site header. */
+.bookpanel { --head-h: 61px; }
+.jump { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 4px; max-height: 170px; overflow-y: auto; padding: 3px; }
+.jump .label { margin: 0 4px 0 0; }
+.jump-btn { min-width: 44px; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--link); font: 500 16px var(--font-body); cursor: pointer; }
+.jump-btn:hover { background: var(--card-2); }
+.chsec { scroll-margin-top: var(--head-h); }
+.chsec-head { position: sticky; top: var(--head-h); z-index: 5; background: var(--card); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 0 8px; border-bottom: 2px solid var(--gold); }
+.chsec-head h3 { margin: 0; font-size: 24px; font-variant-numeric: lining-nums; }
+.chsec-head h3 a { color: inherit; text-decoration: none; }
+.chsec-head h3 a:hover { text-decoration: underline; }
+.chsec-n { font: 500 12px var(--font-mono); color: var(--gold-ink); white-space: nowrap; }
+.rownote { font: 500 12px var(--font-mono); color: var(--ink-3); }
 .allchapters { margin-top: 18px; }
 .allchapters summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .allchapters .chapters { margin: 8px 0; }

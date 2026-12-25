@@ -1,14 +1,11 @@
 import type React from "react";
-import { useEffect, useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { db } from "../data/db.server";
 import { seo } from "../lib/seo";
 import { CANON, bibleBookOf, refSlug } from "../lib/format";
-import { entryToCard, loadIndex } from "../lib/localSearch";
 import { useHydrated } from "../lib/hydrated";
 import { Readings } from "../components/Live";
-import { SongRow } from "../components/SongRow";
-import type { Card } from "../data/types";
+import { BookPanel } from "../components/BookPanel";
 
 // The 66 books in order, as named in the database ("Psalm" is singular there).
 const BOOKS = CANON.filter((b) => b !== "Psalms" && b !== "Song of Songs");
@@ -103,34 +100,5 @@ export default function Bible() {
         ))}
       </details>
     </>
-  );
-}
-
-type BookData = ReturnType<typeof loader>["books"][number];
-
-function BookPanel({ book }: { book: BookData }) {
-  const [songs, setSongs] = useState<Card[] | null>(null);
-  const [shown, setShown] = useState(40);
-  useEffect(() => {
-    const names = book.name === "Psalm" ? ["Psalm", "Psalms"] : [book.name];
-    loadIndex().then((idx) => setSongs(!idx ? [] : idx.songs
-      .filter((e) => e.r.split(",").some((x) => names.includes(bibleBookOf(x.trim()))))
-      .sort((a, b) => a.t.localeCompare(b.t, "en", { numeric: true }))
-      .map(entryToCard)));
-  }, [book.name]);
-  return (
-    <section id="bible-book" className="card bookpanel">
-      <h2>{book.name}</h2>
-      <p className="muted small">{book.count} song{book.count > 1 ? "s" : ""} · {book.chapters.length} chapter{book.chapters.length > 1 ? "s" : ""}</p>
-      <p className="chapters">
-        {book.chapters.map((c) => <Link key={c.slug} to={`/bible/${c.slug}`} className="chap" title={`${c.chapter}: ${c.count} song${c.count > 1 ? "s" : ""}`}>{c.n}<span className="chap-n">{c.count}</span></Link>)}
-      </p>
-      {songs === null ? <p className="muted small">Loading songs…</p> : (
-        <>
-          <ul className="songlist">{songs.slice(0, shown).map((c) => <SongRow key={c.id} s={c} />)}</ul>
-          {shown < songs.length && <p><button type="button" className="btn" onClick={() => setShown(shown + 40)}>Show more ({shown} of {songs.length})</button></p>}
-        </>
-      )}
-    </section>
   );
 }

@@ -22,7 +22,7 @@ export function Art({ src, color, size = 48, label }: { src?: string | null; col
 }
 
 /** One song in a list: artwork, title, first line, book label, and a play button when playable. */
-export function SongRow({ s, number }: { s: Card; number?: number | null }) {
+export function SongRow({ s, number, note }: { s: Card; number?: number | null; note?: string }) {
   const showLine = s.firstLine && cleanLine(s.firstLine).toLowerCase() !== s.title.toLowerCase();
   return (
     <li className={`songrow${number != null ? " numbered" : ""}`}>
@@ -35,6 +35,7 @@ export function SongRow({ s, number }: { s: Card; number?: number | null }) {
           {((s.label && number == null) || !!s.sources?.length) && (
             <span className="rowmeta">{s.label && number == null && <span className="lbl">{s.label}</span>}<SourceIcons keys={s.sources} /></span>
           )}
+          {note && <span className="rownote">{note}</span>}
         </span>
       </Link>
       {s.playUrl && (
