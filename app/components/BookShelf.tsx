@@ -13,7 +13,7 @@ export function BookShelf({ books, t }: { books: ShelfBook[]; t: Record<string, 
   const toggle = (key: string) => setOpen((k) => (k === key ? null : key));
   // On phones the preview opens under the shelf, so bring it into view.
   useEffect(() => {
-    if (!open || !matchMedia("(max-width: 1040px)").matches) return;
+    if (!open || !matchMedia("(max-width: 960px)").matches) return;
     side.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [open]);
   return (

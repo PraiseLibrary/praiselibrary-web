@@ -59,7 +59,16 @@ export function loader() {
     resources,
   };
   // Smaller Spotify covers (300 px instead of 640) are plenty here.
-  const albums = db().popularAlbums.map((a) => ({ slug: a.slug, title: a.title, artist: a.artist, cover: a.cover && a.cover.replace("ab67616d0000b273", "ab67616d00001e02") }));
+  // Under each title: whoever performs at least two thirds of the album's songs here, else its year ("Various" says
+  // little). Channel names such as "stephtappouras" count as the same person as "Steph Tappouras".
+  const mainArtist = (id: number) => {
+    const names = (db().albumTracks.get(id) || []).map((t) => t.artist || "");
+    const plain = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const count = (x: string) => names.filter((n) => n && plain(n) === plain(x)).length;
+    const top = names.filter((n) => /\s|[A-Z]/.test(n)).sort((a, b) => count(b) - count(a))[0];
+    return top && count(top) * 3 >= names.length * 2 ? top : null;
+  };
+  const albums = db().popularAlbums.map((a) => ({ slug: a.slug, title: a.title, artist: mainArtist(a.id) || (a.year ? String(a.year) : null), cover: a.cover && a.cover.replace("ab67616d0000b273", "ab67616d00001e02") }));
   return { count: songs.length, resources, books, topics, daily, newest, albums, text: homeText(counts) };
 }
 
