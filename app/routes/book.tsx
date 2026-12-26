@@ -6,6 +6,7 @@ import { trimText } from "../lib/format";
 import { SITE_URL } from "../site";
 import { SongRow } from "../components/SongRow";
 import { SourceIcon } from "../components/SourceIcon";
+import { useInAustralia } from "../lib/region";
 import { JsonLd } from "../components/JsonLd";
 
 export function loader({ params }: { params: { key?: string } }) {
@@ -28,6 +29,7 @@ export function meta({ loaderData }: { loaderData?: ReturnType<typeof loader> })
 export default function BookPage() {
   const { book: b, entries, links } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const australia = useInAustralia();
   const [num, setNum] = useState("");
   const [missing, setMissing] = useState(false);
   const [choices, setChoices] = useState<typeof entries>([]);
@@ -58,6 +60,12 @@ export default function BookPage() {
             {b.website && (<> · <a href={b.website.startsWith("http") ? b.website : `https://${b.website}`} rel="noopener">{b.website.replace(/^https?:\/\//, "")}</a></>)}
           </p>
           {b.description && <p>{b.description}</p>}
+          {b.buy && (
+            <div className="buybook">
+              {b.buy.note && <p>{b.buy.note}</p>}
+              <a className="btn" href={(australia && b.buy.urlAu) || b.buy.url} target="_blank" rel="noopener">{b.buy.label}</a>
+            </div>
+          )}
           <form className="goto" onSubmit={go} noValidate>
             <label htmlFor="goto">Go to number</label>
             <input id="goto" className="input" inputMode="numeric" value={num} onChange={(e) => { setNum(e.target.value); setMissing(false); setChoices([]); }} placeholder="e.g. 141" />

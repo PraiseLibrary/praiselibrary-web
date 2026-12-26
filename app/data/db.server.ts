@@ -22,7 +22,7 @@ type RawAlbum = { id: number; title: string; album_type: string | null; year: nu
 type RawSongAlbum = { song_id: number; album_id: number; track_number: number | null; track_label: string | null; artist: string | null };
 type RawInfo = { id: number | string; kind: string; sort_order: number | string | null; year_label: string | null; title: string; subtitle: string | null; body: string | null; url: string | null; url_label: string | null; status: string | null };
 
-type RawBook = { id: number; title: string; short_name: string | null; description: string | null; publisher: string | null; publish_date: number | null; website: string | null; image_url: string | null; color: string | null };
+type RawBook = { id: number; title: string; short_name: string | null; description: string | null; publisher: string | null; publish_date: number | null; website: string | null; image_url: string | null; color: string | null; buy_note?: string | null; buy_label?: string | null; buy_url?: string | null; buy_url_au?: string | null };
 type RawHome = { id: number; key: string; sort_order: number | null; spine_color: string | null; spine_ink: string | null };
 type RawSong = { id: number; slug: string; title: string; alternate_title: string | null; first_line: string | null; year_written: number | null; description: string | null; composers: string | null; lyricists: string | null; themes: string | null; bible_references: string | null; copyright_notes: string | null; key: string | null };
 type RawSongBook = { song_id: number; book_id: number; song_number: number | null; page_number: number | null };
@@ -38,6 +38,7 @@ function load() {
       publisher: b.publisher, year: b.publish_date, website: b.website, image: b.image_url, color: b.color || "#1f2a54",
       spine: h?.spine_color || b.color || "#1f2a54", spineInk: h?.spine_ink === "dark" ? "dark" : "light", sort: h?.sort_order ?? 99,
       listed: !!h,
+      buy: b.buy_url ? { note: b.buy_note ?? null, label: b.buy_label || "Buy this book", url: b.buy_url, urlAu: b.buy_url_au ?? null } : null,
     };
   });
   const bookById = new Map(books.map((b) => [b.id, b]));

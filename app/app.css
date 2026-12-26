@@ -134,6 +134,8 @@ dd { margin: 0; }
 .goto label { font-weight: 500; }
 .goto .input { width: 7.5em; }
 @media (max-width: 560px) { .book-head { gap: 14px; } .cover { width: 72px; height: 96px; } }
+.buybook { margin: 0 0 14px; }
+.buybook p { margin: 0 0 8px; }
 
 /* A–Z */
 .filters { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }

@@ -3,6 +3,8 @@ export type Book = {
   id: number; key: string; title: string; short: string; description: string | null; publisher: string | null;
   year: number | null; website: string | null; image: string | null; color: string; spine: string; spineInk: "light" | "dark"; sort: number;
   /** False for superseded books, which are not offered for browsing. */ listed: boolean;
+  /** Where to buy the printed or digital book, if it can be bought. urlAu replaces url in Australia. */
+  buy: { note: string | null; label: string; url: string; urlAu: string | null } | null;
 };
 export type Resource = {
   id: number; source: string; type: string; title: string; artist: string | null; link: string;

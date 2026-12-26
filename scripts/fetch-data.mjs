@@ -8,7 +8,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "../app/config.ts";
 const OUT = "data/cache";
 const ICONS = "public/icons/sources"; // not in the repository: downloaded for each build
 export const QUERIES = {
-  books: "Books?select=id,title,short_name,description,publisher,publish_date,website,image_url,color&order=id",
+  books: "Books?select=id,title,short_name,description,publisher,publish_date,website,image_url,color,buy_note,buy_label,buy_url,buy_url_au&order=id",
   books_home: "v_books_home?select=id,key,sort_order,spine_color,spine_ink&order=id",
   songs: "v_songs_full?select=id,slug,title,alternate_title,first_line,year_written,description,composers,lyricists,themes,bible_references,copyright_notes,key&status=eq.published&order=id",
   song_books: "Song%20Books?select=song_id,book_id,song_number,page_number&order=id",
