@@ -50,5 +50,11 @@ Also `/about/`, `/privacy/`, `/playlists/` (browser-only) and `/search/`; the la
 - Never commit keys or secrets. Supabase's public (publishable) key may be used in the browser; anything else
   stays in Supabase Edge Function secrets.
 - Keep song addresses stable: `/songs/<slug>`. Slugs never change once public.
-- Design tokens are in `app/app.css` and match the locked design system (navy `#1f2a54`, gold `#c99a37`,
-  paper `#faf6ee`, Cormorant Garamond / Inter / JetBrains Mono).
+- Design tokens are in `app/app.css`: navy `#1f2a54`, gold `#c99a37`, paper `#faf6ee`, terracotta `#b9502f` for small touches,
+  Cormorant Garamond for headings and Inter for everything else (the "Illuminated" look, 26 Dec 2026). Use the `--cut-*`
+  shapes for buttons and pictures, and `app/components/Icons.tsx` for icons.
+
+## Pictures on Home
+- Topics: `public/topics/<slug>.webp`, 374 x 340 with a see-through background; the list and links are in `app/lib/topics.ts`.
+  The December 2026 pictures are placeholders. To swap in a painting, replace the file and keep its name.
+- The tiles stay cream in dark mode, because the pictures are painted on white paper.

@@ -42,7 +42,7 @@ export default function Search() {
       <form className="hs" role="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); save(q); (document.activeElement as HTMLElement | null)?.blur(); }}>
         <div className="hs-field">
           <input type="search" enterKeyHint="search" autoComplete="off" aria-label="Search songs" placeholder="Search songs" value={q} onChange={(e) => change(e.target.value)} />
-          {q && <button type="button" className="hs-clear" aria-label="Clear search" onClick={() => { setQ(""); save(""); }}>×</button>}
+          {q && <button type="button" className="hs-clear" onClick={() => { setQ(""); save(""); }}>Clear<span className="vh"> search</span></button>}
         </div>
       </form>
       {r.term && (

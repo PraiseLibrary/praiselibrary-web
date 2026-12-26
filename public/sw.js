@@ -2,7 +2,7 @@
 // - Page code and styles (hashed files in assets/) are all saved at install (asset-list.json, written by
 //   postbuild), so the app works offline even if a page's code was downloaded before this worker took over.
 //   postbuild stamps BUILD with a hash of those files, so each deploy installs a fresh worker.
-//   The logo, home-screen icons and source icons are on that list too.
+//   The logo, home-screen icons, topic pictures and source icons are on that list too.
 // - Pages and page data: the network is tried first (2.5 s); if it is slow or offline, the saved copy is used.
 // - Home, All songs, By Bible and every book list are saved when the app is installed or first opened,
 //   so a hymn can be found by number at a meeting with no signal. Song pages are saved once visited.
@@ -71,6 +71,6 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(scope)) return; // Supabase, embeds, images: browser default
-  if (url.pathname.startsWith(scope + "assets/") || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) e.respondWith(cacheFirst(req));
+  if (url.pathname.startsWith(scope + "assets/") || /\.(png|svg|ico|webp|woff2?)$/.test(url.pathname)) e.respondWith(cacheFirst(req));
   else e.respondWith(networkFirst(req));
 });

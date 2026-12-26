@@ -7,7 +7,7 @@ import { SourceIcons } from "./SourceIcon";
 import { playItem } from "../lib/play";
 
 /** Square artwork tile: the song's image, or the book colour with a note (also if the image fails). */
-export function Art({ src, color, size = 48, label }: { src?: string | null; color?: string | null; size?: number; label?: string | null }) {
+export function Art({ src, color, size = 56, label }: { src?: string | null; color?: string | null; size?: number; label?: string | null }) {
   const [failed, setFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
   // A picture can fail before the page's code is running, so onError never fires: check once on start.
@@ -33,7 +33,7 @@ export function SongRow({ s, number, note }: { s: Card; number?: number | null; 
         <span className="songrow-sub">
           {showLine && <span className="fl">{cleanLine(s.firstLine)}</span>}
           {((s.label && number == null) || !!s.sources?.length) && (
-            <span className="rowmeta">{s.label && number == null && <span className="lbl">{s.label}</span>}<SourceIcons keys={s.sources} /></span>
+            <span className="rowmeta">{s.label && number == null && <span className="lbl">{s.label.replace("#", "")}</span>}<SourceIcons keys={s.sources} /></span>
           )}
           {note && <span className="rownote">{note}</span>}
         </span>
@@ -41,7 +41,7 @@ export function SongRow({ s, number, note }: { s: Card; number?: number | null; 
       {s.playUrl && (
         <button
           type="button"
-          className="iconbtn"
+          className="iconbtn outline"
           aria-label={`Play ${s.title}`}
           data-warm={s.playUrl}
           onClick={() => playItem({ songId: s.id, slug: s.slug, title: s.title, composers: s.composers, label: s.label, url: s.playUrl! })}
@@ -53,10 +53,10 @@ export function SongRow({ s, number, note }: { s: Card; number?: number | null; 
   );
 }
 
-export function PlayIcon() {
+export function PlayIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7 4v16l13-8z" fill="currentColor" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4.5v15l13-7.5z" fill="currentColor" />
     </svg>
   );
 }

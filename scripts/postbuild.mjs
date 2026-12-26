@@ -47,7 +47,7 @@ console.log(`postbuild: ${dataCopies} trailing-slash data files`);
 //     hash of that list so each deploy with new code installs a fresh worker (and drops the old files).
 {
   const files = (dir) => (existsSync(join(client, dir)) ? readdirSync(join(client, dir)).sort().map((f) => `${dir}/${f}`) : []);
-  const pictures = [...files("brand"), ...files("icons/sources").filter((f) => f.endsWith(".png"))].filter((f) => !f.endsWith("share.png"));
+  const pictures = [...files("brand"), ...files("topics"), ...files("icons/sources").filter((f) => f.endsWith(".png"))].filter((f) => !f.endsWith("share.png"));
   const assets = [...files("assets"), ...pictures];
   writeFileSync(join(client, "asset-list.json"), JSON.stringify(assets));
   const sw = join(client, "sw.js");

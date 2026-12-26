@@ -104,7 +104,7 @@ function HitRow({ h, replace }: { h: Hit; replace?: boolean }) {
         <span className="hit-text">
           <span className="hit-title">{h.title}</span>
           <span className="muted small">
-            {[line && line.toLowerCase() !== h.title.toLowerCase() ? line : null, h.book_label].filter(Boolean).join(" · ")}
+            {[line && line.toLowerCase() !== h.title.toLowerCase() ? line : null, h.book_label?.replace("#", "")].filter(Boolean).join(" · ")}
           </span>
         </span>
       </Link>

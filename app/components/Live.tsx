@@ -7,6 +7,7 @@ import { loadIndex } from "../lib/localSearch";
 import { chaptersOf, songsForReading } from "../lib/readings";
 import { keyOfHost, orderKeys } from "../lib/sources";
 import { SongRow } from "./SongRow";
+import { Icon } from "./Icons";
 import type { Card } from "../data/types";
 
 type Row = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; play_embed_url: string | null; match_kind: string | null; source_hosts?: string | null };
@@ -135,7 +136,7 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
   };
   return (
     <button type="button" className="btn ghost" onClick={share}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14" /></svg>
+      <Icon name="share" />
       {done || "Share"}
     </button>
   );

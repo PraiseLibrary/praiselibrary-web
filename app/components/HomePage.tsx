@@ -1,5 +1,5 @@
-// The Home page (layout chosen by Josh, 22 Dec 2026): big search, Song for the day, worship books on a
-// shelf with popular albums beside them on wide screens, then Recently added and Popular.
+// The Home page. Look and layout chosen by Josh on 26 Dec 2026 ("Illuminated"): big search, the songbooks on a
+// shelf, Song for the day, eight topics, popular albums, then Recently added and Popular.
 // All wording comes from content/home.txt (see app/lib/homeText.server.ts), so Josh can edit it in GitHub.
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -9,26 +9,25 @@ import { useSongSearch } from "../lib/useSongSearch";
 import { useHomeRows } from "./Live";
 import { Cover, RowHead, splitLabel } from "./Cover";
 import { DayPlayer, playDay } from "./DayPlayer";
-import { Art, PlayIcon, SongRow } from "./SongRow";
+import { PlayIcon, SongRow } from "./SongRow";
 import { SearchResults } from "./SearchPopup";
+import { BookShelf, type ShelfBook } from "./BookShelf";
+import { CoverRow } from "./CoverRow";
+import { Icon } from "./Icons";
 
-export type HomeBook = { key: string; title: string; short: string; spine: string; spineInk: string; count: number; year: number | null };
 export type HomeData = {
   count: number;
-  books: HomeBook[];
+  books: ShelfBook[];
+  topics: { slug: string; name: string; to: string }[];
   daily: (Card & { refs?: string })[];
   newest: Card[];
   /** Most popular first. */
-  albums: { slug: string; title: string; cover: string | null }[];
+  albums: { slug: string; title: string; artist: string | null; cover: string | null }[];
   text: Record<string, string>;
 };
 type T = Record<string, string>;
 
 // ---------- Search ----------
-
-function SearchIcon() {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
-}
 
 /** The big search bar. Results appear right underneath as you type; Enter lists them all on the results page. */
 function HeroSearch({ t }: { t: T }) {
@@ -50,7 +49,7 @@ function HeroSearch({ t }: { t: T }) {
   return (
     <div ref={box} className="hs">
       <div className="hs-field">
-        <SearchIcon />
+        <Icon name="search" size={26} width={2.2} />
         <input
           type="search"
           enterKeyHint="search"
@@ -61,7 +60,7 @@ function HeroSearch({ t }: { t: T }) {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKey}
         />
-        {q && <button type="button" className="hs-clear" aria-label="Clear search" onClick={() => setQ("")}>×</button>}
+        {q && <button type="button" className="hs-clear" onClick={() => setQ("")}>Clear<span className="vh"> search</span></button>}
       </div>
       {!q && examples.length > 0 && (
         <p className="hs-examples">
@@ -129,47 +128,30 @@ function SongOfDay({ d, t }: { d: HomeData; t: T }) {
         {t["Song for the day title"] && <h2 className="sod-h">{t["Song for the day title"]}</h2>}
         <Link to={`/song/${s.slug}`} className="sod-title">{s.title}</Link>
         {line && <p className="sod-line">“{line}”</p>}
-        {book && <p className="sod-meta">{book}{num ? ` #${num}` : ""}{s.refs ? `, ${s.refs}` : ""}</p>}
+        {book && <p className="sod-meta">{book}{num ? ` ${num}` : ""}{s.refs ? `, ${s.refs}` : ""}</p>}
         <p className="sod-actions">
           {s.playUrl && <button type="button" className="btn primary" data-warm={s.playUrl} onClick={() => playDay(s)}><PlayIcon /> {t["Play button"] || "Play"}</button>}
           {t["Open song button"] && <Link className="btn ghost" to={`/song/${s.slug}`}>{t["Open song button"]}</Link>}
-          {t["Another song button"] && <button type="button" className="linkbtn sod-next" onClick={next}>↻ {t["Another song button"]}</button>}
+          {t["Another song button"] && <button type="button" className="btn plain" onClick={next}><Icon name="again" size={20} width={2} /> {t["Another song button"]}</button>}
         </p>
       </div>
     </section>
   );
 }
 
-// ---------- Worship books and popular albums ----------
+// ---------- Topics ----------
 
-function Books({ d, t }: { d: HomeData; t: T }) {
+/** The tiles stay cream in dark mode, because the pictures are painted on white paper. */
+function Topics({ d, t }: { d: HomeData; t: T }) {
   return (
-    <section className="books">
-      <RowHead title={t["Books title"] || "Worship books"} to="/songs" more={t["Books link"] || undefined} />
-      <div className="spineshelf">
-        {d.books.map((b, i) => (
-          <Link key={b.key} to={`/books/${b.key}`} className={`bookspine ink-${b.spineInk}`} style={{ ["--c" as string]: b.spine, ["--h" as string]: `${[0, 14, 6, 18, 10][i % 5]}px` }}>
-            <span className="bookspine-t">{b.title}</span>
-            <span className="bookspine-n">{b.count}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Fills the space beside the shelf on wide screens (hidden on phones, see .popalbums in app.css). */
-function PopularAlbums({ d, t }: { d: HomeData; t: T }) {
-  if (!d.albums.length) return null;
-  return (
-    <section className="popalbums">
-      <RowHead title={t["Popular albums title"] || "Popular albums"} to="/albums" more={t["Popular albums link"] || undefined} />
-      <ul className="albumrow">
-        {d.albums.map((a) => (
-          <li key={a.slug}>
-            <Link to={`/albums/${a.slug}`} className="albumcard">
-              <Art src={a.cover} size={160} />
-              <span>{a.title}</span>
+    <section className="topics wrap" aria-labelledby="topics-h">
+      <h2 id="topics-h">{t["Topics title"] || "Topics"}</h2>
+      <ul>
+        {d.topics.map((x) => (
+          <li key={x.slug}>
+            <Link to={x.to} className="topic">
+              <img src={`${import.meta.env.BASE_URL}topics/${x.slug}.webp`} alt="" width={374} height={340} loading="lazy" decoding="async" />
+              <span>{x.name}<Icon name="next" size={20} width={2} /></span>
             </Link>
           </li>
         ))}
@@ -203,19 +185,25 @@ function Lists({ d, t }: { d: HomeData; t: T }) {
 export function HomePage({ d, faq }: { d: HomeData; faq: React.ReactNode }) {
   const t = d.text;
   return (
-    <div className="home">
-      <section className="hero-c">
+    <div className="home full">
+      <section className="hero wrap">
         <HeroText t={t} />
         <HeroSearch t={t} />
       </section>
-      <Verse t={t} />
-      <SongOfDay d={d} t={t} />
-      <div className="shelfrow">
-        <Books d={d} t={t} />
-        <PopularAlbums d={d} t={t} />
-      </div>
-      <Lists d={d} t={t} />
-      {faq}
+      <BookShelf books={d.books} t={t} />
+      <div className="wrap"><SongOfDay d={d} t={t} /></div>
+      <Topics d={d} t={t} />
+      <hr className="rule" />
+      <CoverRow
+        title={t["Popular albums title"] || "Popular albums"}
+        link={t["Popular albums link"] ? { to: "/albums", text: t["Popular albums link"] } : undefined}
+        items={d.albums.map((a) => ({ key: a.slug, to: `/albums/${a.slug}`, title: a.title, sub: a.artist, image: a.cover }))}
+      />
+      <hr className="rule" />
+      <div className="wrap"><Lists d={d} t={t} /></div>
+      {t["Verse"] && <hr className="rule" />}
+      <div className="wrap"><Verse t={t} /></div>
+      <div className="wrap">{faq}</div>
     </div>
   );
 }

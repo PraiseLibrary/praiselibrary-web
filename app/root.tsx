@@ -20,6 +20,7 @@ import { visitorId } from "./lib/play";
 import { useHydrated } from "./lib/hydrated";
 import { useRenamedRedirect } from "./lib/renamed";
 import { Logo } from "./components/Logo";
+import { Icon, type IconName } from "./components/Icons";
 import { SearchPopup } from "./components/SearchPopup";
 import { InstallBanner } from "./components/InstallBanner";
 import { promptInstall, useInstall } from "./lib/install";
@@ -37,7 +38,7 @@ export function links() {
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     {
       rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap",
+      href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@400;500;600&display=swap",
     },
   ];
 }
@@ -143,8 +144,8 @@ export default function App() {
             <NavLink to="/about">About</NavLink>
           </nav>
           {!hasSearchBox && <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-            <span>Search</span>
+            <Icon name="search" width={2.2} />
+            <span>Search songs</span>
           </button>}
         </div>
       </header>
@@ -161,18 +162,12 @@ export default function App() {
 
 /** Phone tab bar (as on the Bubble site): always in reach of a thumb. Hidden on wider screens. */
 function TabBar() {
-  const tabs: [string, string, React.ReactNode][] = [
-    ["/", "Home", <path key="h" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />],
-    ["/songs", "Songs", <path key="s" d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" />],
-    ["/bible", "By Bible", <path key="b" d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" />],
-    ["/playlists", "Playlists", <path key="p" d="M4 6h12M4 12h12M4 18h8M18 14v6l4-3z" />],
-    ["/about", "About", <path key="a" d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 16v-5M12 8h.01" />],
-  ];
+  const tabs: [string, string, IconName][] = [["/", "Home", "home"], ["/songs", "Songs", "songs"], ["/bible", "By Bible", "bible"], ["/playlists", "Playlists", "playlists"], ["/about", "About", "about"]];
   return (
     <nav className="tabbar" aria-label="Sections">
       {tabs.map(([to, label, icon]) => (
         <NavLink key={to} to={to} end={to === "/"} className="tab">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
+          <Icon name={icon} size={24} />
           <span>{label}</span>
         </NavLink>
       ))}
@@ -195,9 +190,9 @@ function Footer() {
         Praise Library is a free, community-run library of Christadelphian song resources. It links to recordings,
         backing tracks, sheet music and lyrics hosted by their owners; it does not host audio.
       </p>
-      <p>
-        <Link to="/songs">All songs</Link> · <Link to="/bible">By Bible chapter</Link> · <Link to="/albums">Albums</Link> ·{" "}
-        <Link to="/composers">Composers</Link> · <Link to="/playlists">Playlists</Link> · <Link to="/about">About</Link> ·{" "}
+      <p className="foot-links">
+        <Link to="/songs">All songs</Link> <Link to="/bible">By Bible chapter</Link> <Link to="/albums">Albums</Link>{" "}
+        <Link to="/composers">Composers</Link> <Link to="/playlists">Playlists</Link> <Link to="/about">About</Link>{" "}
         <Link to="/privacy">Privacy</Link>
       </p>
       <p>

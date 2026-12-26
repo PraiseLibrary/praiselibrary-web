@@ -7,10 +7,12 @@
 #  - {songs}, {composers} and {references} are replaced with the live counts.
 #  - Lines starting with # are notes and are ignored.
 
-Stats line: {songs} songs · {composers} composers · {references} Bible references
+# The stats line is hidden in the December 2026 design. To show it above the headline, put this after the colon:
+#   {songs} songs · {composers} composers · {references} Bible references
+Stats line:
 Headline: Search for the next song.
 Subheading:
-Search placeholder: Search title, first line, number (Green 141), composer or passage
+Search placeholder: Title, first line, number, composer or passage
 Search examples: Green 141, Psalm 23, Abide with me, Lord's Prayer
 Search examples label: Try
 
@@ -24,6 +26,11 @@ Open song button: Open song
 
 Books title: Worship books
 Books link: All {songs} songs
+Book preview title: Most popular
+Book preview link: Open the whole book
+
+Topics title: What do you want to sing about?
+
 Popular albums title: Popular albums
 Popular albums link: All albums
 

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SUPABASE_URL } from "../config";
+import { Icon } from "./Icons";
 
 // Bible text for a song's references, from the cm-bible Edge Function (same as the Bubble site).
 // One tab per reference. KJV is the default; the version picker is remembered in this browser.
-// On a phone the text stays folded until tapped, so the section only takes a line or two.
+// The first few verses show, with a large first letter when the passage starts at verse 1.
 // The copyrighted versions follow the function's display limits (it returns a link instead of text when a
 // passage is too long, and serves one-chapter books one half at a time).
 const VERSIONS = ["KJV", "NKJV", "ESV", "NIV", "NLT", "NET"] as const;
@@ -15,54 +16,50 @@ type Res = {
 };
 const PREVIEW = 4;
 
-function useMobile() {
-  const [m, setM] = useState(false);
+/** True once the element is near the screen, so a passage far down a phone page isn't fetched until it is wanted. */
+function useNear<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    const q = matchMedia("(max-width: 767px)");
-    const on = () => setM(q.matches);
-    on(); q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
+    if (!ref.current || !("IntersectionObserver" in window)) { setNear(true); return; }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "400px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
   }, []);
-  return m;
+  return [ref, near] as const;
 }
 
 export function BiblePanel({ refs }: { refs: string[] }) {
   const [version, setVersion] = useState<V>("KJV");
   const [tab, setTab] = useState(0);
-  const [open, setOpen] = useState(false);
-  const mobile = useMobile();
+  const [box, near] = useNear<HTMLElement>();
   useEffect(() => {
     try { const v = localStorage.getItem("pl_bible_v") as V | null; if (v && VERSIONS.includes(v)) setVersion(v); } catch {}
   }, []);
   const pick = (v: V) => { setVersion(v); try { localStorage.setItem("pl_bible_v", v); } catch {} };
   if (!refs.length) return null;
-  const showText = !mobile || open;
   const ref = refs[Math.min(tab, refs.length - 1)];
   return (
-    <section className={`card bible ${showText ? "open" : "folded"}`}>
+    <section className="bible" ref={box} aria-labelledby="bible-h">
       <div className="bible-head">
-        <h2 className="label">Bible</h2>
-        <label className="small muted">
-          Version{" "}
-          <select value={version} onChange={(e) => pick(e.target.value as V)} className="select">
+        <h2 id="bible-h">{refs.length > 1 ? "The passages" : "The passage"}</h2>
+        <span className="pillselect">
+          <select value={version} onChange={(e) => pick(e.target.value as V)} aria-label="Bible version">
             {VERSIONS.map((v) => <option key={v}>{v}</option>)}
           </select>
-        </label>
+          <Icon name="down" size={18} width={2} />
+        </span>
       </div>
-      <div className="reftabs" role="tablist" aria-label="Bible passages">
-        {refs.map((r, i) => (
-          <button key={r} type="button" role="tab" aria-selected={i === tab} className={`reftab ${i === tab ? "on" : ""}`}
-            onClick={() => { setTab(i); if (mobile) setOpen(true); }}>{r}</button>
-        ))}
-      </div>
-      {showText ? (
-        <div role="tabpanel">
-          <Passage key={`${ref}|${version}`} reference={ref} version={version} />
-          {mobile && <button type="button" className="linkbtn" onClick={() => setOpen(false)}>Hide passage ▴</button>}
+      {refs.length > 1 && (
+        <div className="reftabs" role="tablist" aria-label="Bible passages">
+          {refs.map((r, i) => (
+            <button key={r} type="button" role="tab" aria-selected={i === tab} className={`reftab ${i === tab ? "on" : ""}`} onClick={() => setTab(i)}>{r}</button>
+          ))}
         </div>
-      ) : (
-        <button type="button" className="linkbtn" onClick={() => setOpen(true)} aria-expanded="false">Read {ref} ▾</button>
       )}
+      <div {...(refs.length > 1 ? { role: "tabpanel", "aria-label": ref } : {})}>
+        {near ? <Passage key={`${ref}|${version}`} reference={ref} version={version} /> : <p className="muted small">{ref}</p>}
+      </div>
     </section>
   );
 }
@@ -98,12 +95,12 @@ function Passage({ reference, version }: { reference: string; version: V }) {
       )}
       {data?.ok && (
         <>
-          {data.ref !== reference && <p className="muted small">{data.ref}</p>}
-          <p className="verses">
-            {shown.map((v) => (
-              <span key={`${v.c ?? ""}-${v.n}`}><sup>{v.c ? `${v.c}:` : ""}{v.n}</sup> {v.t} </span>
+          <p className={`verses${verses[0]?.n === 1 ? " capped" : ""}`}>
+            {shown.map((v, i) => (
+              <span key={`${v.c ?? ""}-${v.n}`}>{!(i === 0 && v.n === 1) && <sup>{v.c ? `${v.c}:` : ""}{v.n}</sup>} {v.t} </span>
             ))}
           </p>
+          <p className="muted small">{data.ref}</p>
           {verses.length > PREVIEW && (
             <button type="button" className="linkbtn" onClick={() => setOpen(!open)}>
               {open ? "Show less" : `Show all ${verses.length} verses`}

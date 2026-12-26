@@ -11,7 +11,7 @@ export type { Album, Book, BookEntry, Card, InfoEntry, Person, Resource, Song } 
 const DIR = join(process.cwd(), "data", "cache");
 const read = <T,>(name: string): T[] => {
   try { return JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8")); }
-  catch (e) { if (["lyrics", "featured", "book_links", "popular_albums"].includes(name)) return []; throw e; }
+  catch (e) { if (["lyrics", "featured", "book_links", "popular_albums", "book_popular"].includes(name)) return []; throw e; }
 };
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 /** Address for people and albums: "<id>-<name>". The id keeps old links working if a name is corrected. */
@@ -147,8 +147,15 @@ function load() {
   const popularAlbums = read<{ album_id: number; pos: number }>("popular_albums").sort((a, b) => a.pos - b.pos)
     .map((p) => albums.find((a) => a.id === p.album_id)).filter((a): a is Album => !!a);
 
+  // Each book's most popular songs, in order, for the preview on the Home shelf.
+  const bookPopular = new Map<string, Song[]>();
+  for (const p of read<{ book: string; song_id: number; pos: number }>("book_popular").sort((a, b) => a.pos - b.pos)) {
+    const s = songById.get(p.song_id);
+    if (s) bookPopular.set(p.book, [...(bookPopular.get(p.book) || []), s]);
+  }
+
   return {
-    featured, bookLinks, popularAlbums,
+    featured, bookLinks, popularAlbums, bookPopular,
     books, songs, songById, songBySlug: new Map(songs.map((s) => [s.slug, s])), byChapter, chapters, chapterBySlug,
     persons, personSongs, albums, albumTracks, info,
   };

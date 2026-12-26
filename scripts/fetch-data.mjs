@@ -73,9 +73,17 @@ if (process.argv.includes("--fixture")) {
   await writeFile(`${OUT}/art.json`, JSON.stringify(art));
   console.log(`art: ${art.filter((a) => a.image_url).length} of ${art.length} songs have a picture`);
   // Popular albums, most popular first (ids only: play counts are private).
-  const popular = await rpc("cm_popular_albums", { p_limit: 5 });
+  const popular = await rpc("cm_popular_albums", { p_limit: 10 });
   await writeFile(`${OUT}/popular_albums.json`, JSON.stringify(popular));
   console.log(`popular_albums: ${popular.length}`);
+  // Each book's most popular songs, for the preview on the Home shelf (order only: play counts are private).
+  const bookPopular = [];
+  for (const { key } of JSON.parse(await readFile(`${OUT}/books_home.json`, "utf8"))) {
+    const top = await rpc("cm_search_songs_v3", { p_books: key, p_sort: "pop", p_limit: "5" }, "id");
+    top.forEach((s, i) => bookPopular.push({ book: key, song_id: s.id, pos: i + 1 }));
+  }
+  await writeFile(`${OUT}/book_popular.json`, JSON.stringify(bookPopular));
+  console.log(`book_popular: ${bookPopular.length}`);
   // Lyrics: only songs cleared for display (copyright), one call each.
   const cleared = await rpc("cm_lyrics_cleared_songs", {});
   const lyrics = [];

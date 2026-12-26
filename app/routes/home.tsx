@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
-import { db, listedBooks, toCard } from "../data/db.server";
+import { bookEntries, db, isGreenHymn, listedBooks, toCard } from "../data/db.server";
+import { cleanLine } from "../lib/format";
+import { TOPICS, topicLink } from "../lib/topics";
 import { homeText } from "../lib/homeText.server";
 import { NOINDEX } from "../site";
 import { HomePage, type HomeData } from "../components/HomePage";
@@ -8,11 +10,28 @@ import { seo } from "../lib/seo";
 import { SITE_URL } from "../site";
 import { CONTACT } from "../config";
 import { JsonLd } from "../components/JsonLd";
+import { Icon } from "../components/Icons";
 
 export function loader() {
   const { songs } = db();
   const resources = songs.reduce((n, s) => n + s.resources.length, 0);
-  const books = listedBooks().map(({ key, title, short, spine, spineInk, count, year }) => ({ key, title, short, spine, spineInk, count, year }));
+  // Each book on the shelf, with its five most popular songs for the preview. Green hymns show their first line,
+  // because the number is already beside it; "(Orange)" after a title says nothing inside the Orange book.
+  const books = listedBooks().map(({ key, title, short, spine, spineInk, count }) => {
+    const popular = db().bookPopular.get(key);
+    const top = popular?.length ? popular : bookEntries(key).slice(0, 5).map((e) => db().songById.get(e.card.id)!);
+    return {
+      key, title, spine, spineInk, count,
+      top: top.slice(0, 5).map((s) => ({
+        slug: s.slug,
+        number: s.books.find((e) => e.bookKey === key)?.number ?? null,
+        name: isGreenHymn(s) ? cleanLine(s.firstLine) : s.title.replace(new RegExp(`\\s*\\(${short}( \\d+)?\\)$`), ""),
+      })),
+    };
+  });
+  const songsPerTheme = new Map<string, number>();
+  for (const s of songs) for (const th of s.themes) songsPerTheme.set(th, (songsPerTheme.get(th) || 0) + 1);
+  const topics = TOPICS.map((x) => ({ slug: x.slug, name: x.name, to: topicLink(x, songsPerTheme) }));
   // Song for the Day: chosen when the site is built each morning (Adelaide date), from playable songs
   // with a Bible reference, in an order that changes daily. "Another song" steps through the rest.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Adelaide" });
@@ -40,8 +59,8 @@ export function loader() {
     resources,
   };
   // Smaller Spotify covers (300 px instead of 640) are plenty here.
-  const albums = db().popularAlbums.slice(0, 4).map((a) => ({ slug: a.slug, title: a.title, cover: a.cover && a.cover.replace("ab67616d0000b273", "ab67616d00001e02") }));
-  return { count: songs.length, resources, books, daily, newest, albums, text: homeText(counts) };
+  const albums = db().popularAlbums.map((a) => ({ slug: a.slug, title: a.title, artist: a.artist, cover: a.cover && a.cover.replace("ab67616d0000b273", "ab67616d00001e02") }));
+  return { count: songs.length, resources, books, topics, daily, newest, albums, text: homeText(counts) };
 }
 
 const faq = (count: number, resources: number): [string, string][] => [
@@ -94,13 +113,13 @@ export default function Home() {
           { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ]}
       />
-      {NOINDEX && <p className="homeedit"><a href={EDIT_TEXT} target="_blank" rel="noopener">Edit Home text</a></p>}
+      {NOINDEX && <p className="homeedit wrap"><a href={EDIT_TEXT} target="_blank" rel="noopener">Edit Home text</a></p>}
       <HomePage
         d={data as HomeData}
         faq={
           <section className="faq quiet">
             {data.text["Questions title"] && <h2>{data.text["Questions title"]}</h2>}
-            {qa.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+            {qa.map(([q, a]) => <details key={q}><summary>{q}<Icon name="down" size={20} width={2} /></summary><p>{a}</p></details>)}
           </section>
         }
       />

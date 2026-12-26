@@ -3,11 +3,13 @@ import { Link, data, useLoaderData } from "react-router";
 import { db, fullName, isGreenHymn, neighbours, relatedByChapter, type Resource } from "../data/db.server";
 import { breadcrumbLd, seo } from "../lib/seo";
 import { chapterOf, cleanLine, refSlug, TYPE_LABEL, trimText } from "../lib/format";
-import { playItem, trackClick } from "../lib/play";
+import { playItem } from "../lib/play";
 import { warm } from "../lib/warmup";
 import { SITE_URL } from "../site";
-import { Art, PlayIcon, SongRow } from "../components/SongRow";
-import { SourceIcon } from "../components/SourceIcon";
+import { Art, PlayIcon } from "../components/SongRow";
+import { SingPanel } from "../components/SingPanel";
+import { CoverRow } from "../components/CoverRow";
+import { Icon } from "../components/Icons";
 import { JsonLd } from "../components/JsonLd";
 import { BiblePanel } from "../components/BiblePanel";
 import { ShareButton, rememberSong } from "../components/Live";
@@ -52,7 +54,6 @@ export default function SongPage() {
   const main = defaultResource(s.resources, s.playUrl);
   const composers = s.composers.join(", ");
   const play = (r: Resource) => playItem({ songId: s.id, slug: s.slug, title: s.title, composers, label: s.label, url: r.embed!, resourceId: r.id });
-  const sections = [...new Set(s.resources.map((r) => r.section))];
   // The whole song can go on a playlist only if there is a recording a playlist would play.
   const canList = s.resources.some((r) => r.section === "Listen" && r.embed && PLAYLIST_TYPES.includes(r.type));
   const base: PItem = { s: s.id, g: s.slug, ti: s.title, l: s.label, i: s.image, c: composers };
@@ -65,7 +66,7 @@ export default function SongPage() {
   const recordings = s.resources.filter((r) => ["Official Recording", "Video"].includes(r.type)).slice(0, 10);
 
   return (
-    <article className="song" data-song-id={s.id}>
+    <article className="song full" data-song-id={s.id}>
       <JsonLd
         data={[
           {
@@ -87,148 +88,107 @@ export default function SongPage() {
           breadcrumbLd(crumbs),
         ]}
       />
-      <nav className="crumbs" aria-label="Breadcrumb">
-        {crumbs.slice(0, -1).map((c) => (
-          <span key={c.path}><Link to={c.path.replace(/\/$/, "") || "/"}>{c.name}</Link> › </span>
-        ))}
-        <span aria-current="page">{s.title}</span>
-      </nav>
-
-      <header className="song-head">
-        <Art src={s.image} color={s.color} size={112} label={s.label} />
+      <header className="song-head wrap">
         <div className="song-head-text">
           {s.books.length > 0 && (
-            <p className="chips">
-              {s.books.map((e) => (
-                <Link key={e.bookKey} to={`/books/${e.bookKey}`} className="chip" style={e === s.books[0] && s.color ? { background: s.color } : undefined}>
-                  {e.bookShort} #{e.number ?? "–"}
-                </Link>
-              ))}
+            <p className="song-books">
+              {s.books.map((e) => <Link key={e.bookKey} to={`/books/${e.bookKey}`}>{e.bookShort}{e.number != null ? ` ${e.number}` : ""}</Link>)}
             </p>
           )}
           <h1>{s.title}</h1>
           {s.firstLine && cleanLine(s.firstLine).toLowerCase() !== s.title.toLowerCase() && <p className="quote">“{cleanLine(s.firstLine)}”</p>}
-          {composers && <p className="muted"><Composers s={s} /></p>}
           <p className="actions">
             {main && (
-              <button type="button" className="btn primary" data-warm={main.embed} onClick={() => play(main)}>
-                <PlayIcon /> Play {main.type === "Video" ? "video" : "recording"}
+              <button type="button" className="btn primary big" data-warm={main.embed} onClick={() => play(main)}>
+                <PlayIcon size={22} /> Play {main.type === "Video" ? "video" : "recording"}
               </button>
             )}
             {canList && <AddToPlaylist item={songItem} what={`“${s.title}”`} />}
             <ShareButton title={s.title} text={`${s.title}${s.label ? ` (${s.label})` : ""} on Praise Library`} />
           </p>
         </div>
+        <Art src={s.image} color={s.color} size={300} label={s.label} />
       </header>
 
-      {s.description && <p>{s.description}</p>}
-
-      <section className="card details">
-        <h2 className="label">Details</h2>
-        <dl>
+      <section className="wrap" aria-label="Details">
+        <dl className="facts">
           {s.books.length > 0 && (
-            <>
-              <dt>Song book</dt>
-              <dd>
-                {s.books.map((e) => (
-                  <span key={e.bookKey} className="block">
-                    <Link to={`/books/${e.bookKey}`}>{e.bookTitle}</Link> #{e.number ?? "–"}
-                    {e.page ? <span className="muted"> (page {e.page})</span> : null}
-                  </span>
-                ))}
-              </dd>
-            </>
+            <Fact name={s.books.length > 1 ? "Song books" : "Song book"}>
+              {s.books.map((e) => (
+                <span key={e.bookKey} className="block">
+                  <Link to={`/books/${e.bookKey}`}>{e.bookTitle}</Link>
+                  {(e.number != null || e.page) && <span className="muted block">{[e.number != null ? `Number ${e.number}` : null, e.page ? `${e.number != null ? "page" : "Page"} ${e.page}` : null].filter(Boolean).join(", ")}</span>}
+                </span>
+              ))}
+            </Fact>
           )}
-          {s.composers.length > 0 && (<><dt>Composer</dt><dd><Composers s={s} /></dd></>)}
+          {(s.composers.length > 0 || s.composerLinks.length > 0) && <Fact name="Composer"><Composers s={s} /></Fact>}
+          {s.lyricists.length > 0 && <Fact name="Words">{s.lyricists.join(", ")}</Fact>}
           {s.albums.length > 0 && (
-            <>
-              <dt>Albums</dt>
-              <dd>
-                {s.albums.map((a, i) => (
-                  <span key={a.id}>{i > 0 && ", "}<Link to={`/albums/${a.slug}`}>{a.title}</Link>{a.year ? <span className="muted"> ({a.year})</span> : null}</span>
-                ))}
-              </dd>
-            </>
+            <Fact name={s.albums.length > 1 ? "Albums" : "Album"}>
+              {s.albums.map((a) => <span key={a.id} className="block"><Link to={`/albums/${a.slug}`}>{a.title}</Link>{a.year ? <span className="muted"> {a.year}</span> : null}</span>)}
+            </Fact>
           )}
-          {s.lyricists.length > 0 && (<><dt>Words</dt><dd>{s.lyricists.join(", ")}</dd></>)}
-          {s.year && (<><dt>Written</dt><dd>{s.year}</dd></>)}
-          {s.key && (<><dt>Key</dt><dd>{s.key}</dd></>)}
+          {s.year && <Fact name="Written">{s.year}</Fact>}
+          {s.key && <Fact name="Key">{s.key}</Fact>}
           {s.refs.length > 0 && (
-            <>
-              <dt>Bible</dt>
-              <dd>
-                {s.refs.map((r, i) => (
-                  <span key={r}>
-                    {i > 0 && ", "}
-                    <Link to={`/bible/${refSlug(chapterOf(r))}`}>{r}</Link>
-                  </span>
-                ))}
-              </dd>
-            </>
+            <Fact name="Bible">
+              {s.refs.map((r, i) => <span key={r}>{i > 0 && ", "}<Link to={`/bible/${refSlug(chapterOf(r))}`}>{r}</Link></span>)}
+            </Fact>
           )}
-          {s.themes.length > 0 && (<><dt>Themes</dt><dd>{s.themes.join(", ")}</dd></>)}
+          {s.themes.length > 0 && (
+            <Fact name={s.themes.length > 1 ? "Themes" : "Theme"}>
+              {s.themes.map((t, i) => <span key={t}>{i > 0 && ", "}<Link to={`/songs/?theme=${encodeURIComponent(t)}`}>{t}</Link></span>)}
+            </Fact>
+          )}
         </dl>
+        {s.description && <p className="song-about">{s.description}</p>}
       </section>
 
-      <BiblePanel refs={s.refs} />
+      {/* The icons come first on phones; on wide screens the passage sits to their left. */}
+      <div className={`song-body wrap${s.refs.length ? "" : " alone"}`}>
+        <section className="sing" aria-labelledby="sing-h">
+          {s.resources.length > 0 ? (
+            <>
+              <h2 id="sing-h">How would you like to sing it?</h2>
+              <SingPanel key={s.id} resources={s.resources} songId={s.id} title={s.title} color={s.color} image={s.image} base={base} onPlay={play} />
+            </>
+          ) : (
+            <>
+              <h2 id="sing-h">No recordings yet</h2>
+              <p className="muted">Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
+            </>
+          )}
+        </section>
+        <BiblePanel key={s.id} refs={s.refs} />
+      </div>
 
-      {sections.length > 0 ? (
-        sections.map((sec) => (
-          <section key={sec} className="res">
-            <h2 className="label">{sec === "Listen" ? "Listen & resources" : sec}</h2>
-            <ul>
-              {s.resources.filter((r) => r.section === sec).map((r) => (
-                <li key={r.id} className="resrow">
-                  <span className="resart"><Art src={r.image} color={s.color} size={44} /><SourceIcon k={r.icon} size={24} /></span>
-                  <span className="restext">
-                    <span className="restitle">{r.title}</span>
-                    <span className="muted small">
-                      {[r.source, r.type, r.artist, r.album ? `album “${r.album}”` : null].filter(Boolean).join(" · ")}
-                      {r.blocked && " · plays on its own site"}
-                    </span>
-                  </span>
-                  {r.embed && (
-                    <button type="button" className="iconbtn" aria-label={`Play ${r.source} ${r.type}`} data-warm={r.embed} onClick={() => play(r)}>
-                      <PlayIcon />
-                    </button>
-                  )}
-                  {r.embed && r.section === "Listen" && <AddToPlaylist compact item={{ ...base, r: r.id, d: `${r.source} · ${r.type}`, t: r.type, u: r.embed, i: r.image || s.image }} what={`this ${r.source} ${r.type.toLowerCase()}`} />}
-                  <a href={r.link} target="_blank" rel="noopener" className="iconbtn ghost" aria-label={`Open on ${r.source}`} onClick={() => trackClick(s.id, r.id)}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      ) : (
-        <p className="muted">No recordings linked yet. Know one? Email the link to <a href="mailto:contact@praiselibrary.com">contact@praiselibrary.com</a>.</p>
-      )}
+      {s.lyrics && <div className="wrap"><Lyrics steps={s.lyrics} copyright={s.copyright} /></div>}
+      {(related.length > 0 || around) && <hr className="rule" />}
 
-      {s.lyrics && <Lyrics steps={s.lyrics} copyright={s.copyright} />}
-
-
-
+      {related.map((g) => (
+        <CoverRow
+          key={g.chapter}
+          small
+          title={<>More songs from <Link to={`/bible/${g.slug}`}>{g.chapter}</Link></>}
+          items={g.songs.map((c) => ({ key: c.id, to: `/song/${c.slug}`, title: c.title, sub: (c.label || "").replace("#", "") || c.composers, image: c.image, color: c.color, label: c.label }))}
+        />
+      ))}
 
       {around && (around.prev || around.next) && (
-        <nav className="around" aria-label={`Next and previous in the ${around.book} book`}>
-          {around.prev ? <Link to={`/song/${around.prev.card.slug}`}>← {around.book} {around.prev.number}</Link> : <span />}
-          {around.next ? <Link to={`/song/${around.next.card.slug}`}>{around.book} {around.next.number} →</Link> : <span />}
+        <nav className="around wrap" aria-label={`Next and previous in the ${around.book} book`}>
+          {around.prev ? <Link to={`/song/${around.prev.card.slug}`}><Icon name="prev" size={20} width={2} />{around.book} {around.prev.number}</Link> : <span />}
+          {around.next ? <Link to={`/song/${around.next.card.slug}`}>{around.book} {around.next.number}<Icon name="next" size={20} width={2} /></Link> : <span />}
         </nav>
       )}
 
-      {related.map((g) => (
-        <section key={g.chapter}>
-          <h2 className="label">
-            Also on <Link to={`/bible/${g.slug}`}>{g.chapter}</Link>
-          </h2>
-          <ul className="songlist">{g.songs.map((c) => <SongRow key={c.id} s={c} />)}</ul>
-        </section>
-      ))}
-
-      {s.copyright && !s.lyrics && <p className="muted small">{s.copyright}</p>}
+      {s.copyright && !s.lyrics && <p className="muted small wrap">{s.copyright}</p>}
     </article>
   );
+}
+
+function Fact({ name, children }: { name: string; children: React.ReactNode }) {
+  return <div><dt>{name}</dt><dd>{children}</dd></div>;
 }
 
 /** Composer names, linked to their pages where the library knows them. */
