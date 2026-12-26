@@ -5,7 +5,7 @@
 import type { Card } from "../data/types";
 
 type Entry = { i: number; s: string; t: string; f: string; l: string; k: string; a: string; p: string; n: string; r: string; h: string; b: string[]; o?: string };
-type Book = { key: string; title: string; short: string };
+type Book = { key: string; title: string; short: string; ref?: boolean };
 export type Index = { books: Book[]; songs: Entry[] };
 export type Hit = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; match_kind: string | null; total_count?: number };
 
@@ -60,6 +60,6 @@ export function searchLocal(index: Index, raw: string, limit = 30): { hits: Hit[
     scored.push([score, e]);
   }
   scored.sort((a, b) => b[0] - a[0] || a[1].t.localeCompare(b[1].t, "en", { numeric: true }));
-  const books = index.books.filter((b) => words.every((w) => `${norm(b.title)} ${norm(b.short)}`.includes(w)));
+  const books = index.books.filter((b) => !b.ref && words.every((w) => `${norm(b.title)} ${norm(b.short)}`.includes(w)));
   return { hits: scored.slice(0, limit).map(([, e]) => toHit(e, "local")), books };
 }

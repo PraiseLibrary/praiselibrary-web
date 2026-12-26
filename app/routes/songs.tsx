@@ -35,7 +35,7 @@ export function loader() {
   const rank = (t: string) => { const i = typeOrder.indexOf(t); return i < 0 ? 99 : i; };
   const canon = (b: string) => { const i = CANON.indexOf(b); return i < 0 ? 999 : i; };
   const opts = {
-    book: books.map((b) => [b.key, b.count, b.title] as Opt),
+    book: books.filter((b) => b.listed).map((b) => [b.key, b.count, b.title] as Opt),
     theme: count((r) => r.t).sort((a, b) => a[0].localeCompare(b[0])) as Opt[],
     bible: count((r) => r.r).sort((a, b) => canon(a[0]) - canon(b[0])) as Opt[],
     ch: count((r) => r.c).sort((a, b) => { const x = chapterOrder(a[0]), y = chapterOrder(b[0]); return x[0] - y[0] || x[1] - y[1]; }) as Opt[],

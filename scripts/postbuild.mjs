@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { orderKeys, sourceKey } from "../app/lib/sources.ts";
 import { playlistPicks } from "../app/lib/playlistPick.ts";
 import { exportData } from "../app/lib/exportData.ts";
+import { bookKey } from "../app/lib/format.ts";
 
 const base = (process.env.BASE_PATH || "/").replace(/^\/|\/$/g, "");
 const SITE = (process.env.SITE_URL || "https://songs.praiselibrary.com").replace(/\/$/, "");
@@ -98,7 +99,7 @@ writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(r
 {
   const songsRaw = read("songs"), cards = new Map(read("cards").map((c) => [c.id, c]));
   const bookRows = read("books"), home = new Map(read("books_home").map((h) => [h.id, h]));
-  const bookName = new Map(bookRows.map((b) => [b.id, { key: home.get(b.id)?.key, title: b.title, short: b.short_name || b.title }]));
+  const bookName = new Map(bookRows.map((b) => [b.id, { key: home.get(b.id)?.key || bookKey(b), title: b.title, short: b.short_name || b.title }]));
   const entries = new Map();
   for (const sb of read("song_books")) {
     const b = bookName.get(sb.book_id);
@@ -118,7 +119,8 @@ writeFileSync(join(client, "song-ids.json"), JSON.stringify(Object.fromEntries(r
     return { i: x.id, s: x.slug, t: x.title, f: x.first_line || "", l: c.book_label || "", k: c.book_color || "", a: art.get(x.id) || "",
       p: c.play_embed_url || "", n: x.composers || "", r: x.bible_references || "", h: x.themes || "", b: entries.get(x.id) || [], o: orderKeys(sources.get(x.id) || []).join(",") };
   });
-  const books = bookRows.map((b) => ({ key: home.get(b.id)?.key, title: b.title, short: b.short_name || b.title }));
+  // "ref" marks a superseded book (not in v_books_home): "Blue Hymn Book 93" still works, but it is not suggested.
+  const books = bookRows.map((b) => ({ key: bookName.get(b.id).key, title: b.title, short: b.short_name || b.title, ref: !home.has(b.id) }));
   writeFileSync(join(client, "search-index.json"), JSON.stringify({ books, songs: index }));
 }
 

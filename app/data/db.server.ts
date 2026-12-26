@@ -37,6 +37,7 @@ function load() {
       id: b.id, key: h?.key || bookKey(b), title: b.title, short: b.short_name || b.title, description: b.description,
       publisher: b.publisher, year: b.publish_date, website: b.website, image: b.image_url, color: b.color || "#1f2a54",
       spine: h?.spine_color || b.color || "#1f2a54", spineInk: h?.spine_ink === "dark" ? "dark" : "light", sort: h?.sort_order ?? 99,
+      listed: !!h,
     };
   });
   const bookById = new Map(books.map((b) => [b.id, b]));
@@ -175,6 +176,10 @@ export function shelf() {
     .filter((b) => b.count > 0)
     .sort((a, b) => a.sort - b.sort);
 }
+
+/** Books offered for browsing. v_books_home leaves out superseded books ("Books".reference_only, e.g. the
+ *  Blue Hymn Book): their pages still exist, reached from the songs that cite their numbers. */
+export const listedBooks = () => shelf().filter((b) => b.listed);
 
 /** Songs that share a Bible chapter with this one, grouped by chapter. */
 export function relatedByChapter(s: Song, per = 8) {

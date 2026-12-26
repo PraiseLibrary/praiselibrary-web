@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
-import { db, shelf, toCard } from "../data/db.server";
+import { db, listedBooks, toCard } from "../data/db.server";
 import { homeText } from "../lib/homeText.server";
 import { NOINDEX } from "../site";
 import { HomePage, type HomeData } from "../components/HomePage";
@@ -12,7 +12,7 @@ import { JsonLd } from "../components/JsonLd";
 export function loader() {
   const { songs } = db();
   const resources = songs.reduce((n, s) => n + s.resources.length, 0);
-  const books = shelf().map(({ key, title, short, spine, spineInk, count, year }) => ({ key, title, short, spine, spineInk, count, year }));
+  const books = listedBooks().map(({ key, title, short, spine, spineInk, count, year }) => ({ key, title, short, spine, spineInk, count, year }));
   // Song for the Day: chosen when the site is built each morning (Adelaide date), from playable songs
   // with a Bible reference, in an order that changes daily. "Another song" steps through the rest.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Adelaide" });
