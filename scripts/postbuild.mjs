@@ -69,7 +69,7 @@ const pages = [];
 })(client);
 const order = (u) => (u === "/" ? 0 : u === "/songs" ? 1 : u === "/bible" ? 2 : u.startsWith("/books/") ? 3 : u.startsWith("/bible/") ? 4 : 5);
 pages.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
-const PRIVATE = new Set(["/playlists"]); // pages that only make sense in a visitor's own browser
+const PRIVATE = new Set(["/playlists", "/search"]); // pages with nothing of their own to index
 const urls = pages.filter((p) => !PRIVATE.has(p)).map((p) => (p === "/" ? "/" : `${p.replace(/\/$/, "")}/`));
 writeFileSync(join(client, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(client, "robots.txt"), NOINDEX ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);

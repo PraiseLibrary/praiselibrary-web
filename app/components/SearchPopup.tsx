@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { cleanLine } from "../lib/format";
 import type { Hit } from "../lib/localSearch";
 import { useSongSearch } from "../lib/useSongSearch";
@@ -22,6 +22,9 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(true, box, { initial: "input" });
   const r = useSongSearch(q);
+  const navigate = useNavigate();
+  // The results page takes the place of the ?search=1 step, like the result links do.
+  const showAll = () => { if (r.term) navigate(`/search/?q=${encodeURIComponent(r.term)}`, { replace: true }); };
 
   useEffect(() => {
     input.current?.focus();
@@ -43,19 +46,20 @@ export function SearchPopup({ onClose }: { onClose: () => void }) {
             placeholder="Search title, first line, number (Green 141), composer or passage"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); showAll(); } }}
             aria-label="Search"
           />
           <button type="button" className="btn ghost" onClick={onClose}>Close</button>
         </div>
         {!r.term && <p className="muted small hint">Try a number (Green 141 or G141), a passage (Psalm 23) or a first line.</p>}
-        <SearchResults r={r} replace />
+        <SearchResults r={r} replace onMore={showAll} />
       </div>
     </div>
   );
 }
 
-/** The results list, shared by the pop-up and the big search bar on Home. */
-export function SearchResults({ r, replace, limit, onMore }: { r: ReturnType<typeof useSongSearch>; replace?: boolean; limit?: number; onMore?: () => void }) {
+/** The results list, shared by the pop-up, the big search bar on Home and the results page (`full`). */
+export function SearchResults({ r, replace, limit, onMore, full }: { r: ReturnType<typeof useSongSearch>; replace?: boolean; limit?: number; onMore?: () => void; full?: boolean }) {
   const main = limit ? r.main.slice(0, limit) : r.main;
   const other = limit ? r.other.slice(0, Math.max(0, limit - main.length)) : r.other;
   const hidden = r.hits.length - main.length - other.length;
@@ -74,13 +78,13 @@ export function SearchResults({ r, replace, limit, onMore }: { r: ReturnType<typ
           </ul>
         )}
         {r.hits.length > 0 && (
-          <ul className="list" aria-live="polite">
+          <ul className="list" aria-live={full ? undefined : "polite"}>
             {main.map((h) => <HitRow key={h.id} h={h} replace={replace} />)}
             {other.length > 0 && <li className="divider">Other matches</li>}
             {other.map((h) => <HitRow key={h.id} h={h} replace={replace} />)}
           </ul>
         )}
-        {hidden > 0 && onMore && <p className="small"><button type="button" className="linkbtn" onClick={onMore}>Show all {r.hits.length} matches</button></p>}
+        {(hidden > 0 || r.capped) && onMore && <p className="small"><button type="button" className="linkbtn" onClick={onMore}>See all results</button></p>}
         {r.nothing && (
           <p className="muted">
             No songs match. Try fewer words, or <Link to="/songs" replace={replace}>browse all songs</Link>. Something missing?{" "}

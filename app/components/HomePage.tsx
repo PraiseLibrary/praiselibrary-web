@@ -30,17 +30,18 @@ function SearchIcon() {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
 }
 
-/** The big search bar. Results appear right underneath as you type; Enter opens the top result. */
+/** The big search bar. Results appear right underneath as you type; Enter lists them all on the results page. */
 function HeroSearch({ t }: { t: T }) {
   const [q, setQ] = useState("");
   const r = useSongSearch(q);
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
   const examples = (t["Search examples"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const showAll = () => { if (r.term) navigate(`/search/?q=${encodeURIComponent(r.term)}`); };
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      const first = r.books[0] ? `/books/${r.books[0].key}` : r.hits[0] ? `/song/${r.hits[0].slug}` : null;
-      if (first) { e.preventDefault(); navigate(first); }
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      showAll();
     } else if (e.key === "ArrowDown") {
       const a = box.current?.querySelector<HTMLElement>(".hs-results a, .hs-results button");
       if (a) { e.preventDefault(); a.focus(); }
@@ -77,7 +78,7 @@ function HeroSearch({ t }: { t: T }) {
           if (e.key === "ArrowUp" && i <= 0) box.current?.querySelector("input")?.focus();
           else items[Math.min(items.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
         }}>
-          <SearchResults r={r} limit={8} onMore={() => navigate(`/songs/?q=${encodeURIComponent(r.term)}`)} />
+          <SearchResults r={r} limit={8} onMore={showAll} />
         </div>
       )}
     </div>

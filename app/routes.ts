@@ -7,6 +7,7 @@ export default [
   layout("routes/shell.tsx", [
     index("routes/home.tsx"),
     route("songs", "routes/songs.tsx"),
+    route("search", "routes/search.tsx"),
     route("song/:slug", "routes/song.tsx"),
     route("books/:key", "routes/book.tsx"),
     route("bible", "routes/bible.tsx"),

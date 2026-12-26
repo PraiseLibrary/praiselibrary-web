@@ -7,7 +7,7 @@ import type { Card } from "../data/types";
 type Entry = { i: number; s: string; t: string; f: string; l: string; k: string; a: string; p: string; n: string; r: string; h: string; b: string[]; o?: string };
 type Book = { key: string; title: string; short: string };
 export type Index = { books: Book[]; songs: Entry[] };
-export type Hit = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; match_kind: string | null };
+export type Hit = { id: number; title: string; slug: string; first_line: string | null; book_label: string | null; book_color: string | null; image_url: string | null; composers: string | null; match_kind: string | null; total_count?: number };
 
 /** A song list row from an index entry. */
 export const entryToCard = (e: Entry): Card => ({ id: e.i, slug: e.s, title: e.t, firstLine: e.f || null, label: e.l || null, color: e.k || null, image: e.a || null, playUrl: e.p || null, composers: e.n, sources: e.o ? e.o.split(",") : [] });

@@ -76,7 +76,8 @@ export default function App() {
   const [params] = useSearchParams();
   const hydrated = useHydrated();
   const searchOpen = hydrated && params.get("search") === "1";
-  const onHome = location.pathname === "/"; // Home has its own big search bar, so the header button would double up
+  // Home and the results page have their own search boxes, so the header button would double up.
+  const hasSearchBox = location.pathname === "/" || /^\/search\/?$/.test(location.pathname);
 
   // Start the player once. It lives outside React (on document.body), so nothing React renders
   // can rebuild it. "Open song page" in the player navigates inside the site.
@@ -141,7 +142,7 @@ export default function App() {
             <NavLink to="/playlists">Playlists</NavLink>
             <NavLink to="/about">About</NavLink>
           </nav>
-          {!onHome && <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
+          {!hasSearchBox && <button type="button" className="searchbtn" onClick={openSearch} aria-label="Search songs">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             <span>Search</span>
           </button>}

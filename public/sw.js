@@ -11,7 +11,7 @@ const BUILD = "__BUILD__";
 const STATIC = `pl-static-${BUILD}`;
 const PAGES = "pl-pages-v3";
 const scope = new URL(self.registration.scope).pathname; // "/" or "/praiselibrary-web/"
-const PRECACHE = ["", "songs", "bible", "books/orange", "books/blue", "books/purple", "books/green", "books/blue-hymn-book"]
+const PRECACHE = ["", "songs", "search", "bible", "books/orange", "books/blue", "books/purple", "books/green", "books/blue-hymn-book"]
   // Page, its data for in-app links ("songs.data") and for addresses ending in "/" ("songs/_.data", used by Back).
   .flatMap((p) => p ? [scope + `${p}/`, scope + `${p}.data`, scope + `${p}/_.data`] : [scope, scope + "_.data"])
   .concat([scope + "404.html", scope + "song-ids.json", scope + "search-index.json", scope + "playlist-picks.json", scope + "playlist-export.json", scope + "manifest.webmanifest"]);

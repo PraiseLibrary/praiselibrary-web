@@ -40,7 +40,7 @@ function pageInfo(path: string): Record<string, string> {
     if (kind === "book") info.book = m[2];
     return info;
   }
-  const top: Record<string, string> = { "/": "home", "/songs": "all_songs", "/bible": "by_bible", "/playlists": "playlists", "/about": "about", "/privacy": "privacy", "/donate": "donate", "/albums": "albums", "/composers": "composers" };
+  const top: Record<string, string> = { "/": "home", "/songs": "all_songs", "/search": "search", "/bible": "by_bible", "/playlists": "playlists", "/about": "about", "/privacy": "privacy", "/donate": "donate", "/albums": "albums", "/composers": "composers" };
   return { page_type: top[p] || "other" };
 }
 

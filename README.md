@@ -37,9 +37,10 @@ Add the attribute to any new Play button.
 `/song/<slug>/`, `/books/<key>/`, `/bible/<chapter>/`, `/bible/`, `/songs/`, `/`. Slugs never change once public.
 Albums and composers: `/albums/<id>-<name>/`, `/composers/<id>-<name>/`. The id is what counts: if a name is corrected,
 the old address finds the new one through `ids.json`.
-Also `/about/`, `/privacy/`, `/playlists/` (browser-only, not in the sitemap).
+Also `/about/`, `/privacy/`, `/playlists/` (browser-only) and `/search/`; the last two are not in the sitemap.
 
 ## Features and where they live
+- Search: boxes show a quick list as you type; Enter or "See all results" opens every match at `/search/?q=` (`app/routes/search.tsx`).
 - Browse filters (book, theme, Bible book, resource type, playable): `app/routes/songs.tsx`, kept in the address.
 - Playlists (browser only, same storage as the Bubble site): `app/lib/playlists.ts`, queue `app/lib/queue.ts`.
 - Lyrics: only songs cleared for display (`cm_lyrics_cleared_songs()`, then `cm_song_lyrics`) are downloaded and shown.
